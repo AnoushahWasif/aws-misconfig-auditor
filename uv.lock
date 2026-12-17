@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-10T15:21:05.1712121Z"
+exclude-newer = "2026-12-10T15:24:36.0322553Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -97,6 +97,7 @@ name = "aws-misconfig-auditor"
 version = "0.1.0.dev0"
 source = { editable = "." }
 dependencies = [
+    { name = "pydantic" },
     { name = "typer" },
 ]
 
@@ -108,7 +109,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "typer", specifier = ">=0.29.3" }]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "typer", specifier = ">=0.29.3" },
+]
 
 [package.metadata.requires-dev]
 dev = [
