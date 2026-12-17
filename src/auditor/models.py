@@ -33,7 +33,8 @@ class Manifest(BaseModel):
     partition: Literal["aws", "aws-cn", "aws-us-gov"] = "aws"
     regions: list[Region] = Field(min_length=1, max_length=50)
     collected_at: AwareDatetime
-    tool_version: str = Field(min_length=1, max_length=64)
+    # Printed on every report, so no room for terminal escape codes or Markdown.
+    tool_version: str = Field(pattern=r"^[0-9A-Za-z.+\-]{1,64}$")
     credential_report_generated_at: AwareDatetime | None = None
     files: dict[str, Sha256] = Field(max_length=500)
 

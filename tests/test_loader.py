@@ -106,6 +106,8 @@ def test_no_manifest_is_an_error(tmp_path: Path) -> None:
         ({"collected_at": "2026-12-17T10:00:00"}, "collected_at"),
         ({"partition": "mars"}, "partition"),
         ({"tool_version": ""}, "tool_version"),
+        ({"tool_version": "0.1.0\x1b[2J"}, "tool_version"),
+        ({"tool_version": "[click](https://x.example)"}, "tool_version"),
         ({"surprise": True}, "surprise"),
         ({"files": {"iam/account_summary.json": "not-a-hash"}}, "files"),
     ],
