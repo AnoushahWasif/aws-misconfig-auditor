@@ -201,11 +201,29 @@ def _no_constants(name: str) -> Any:
     raise BadFile(f"has {name}, which isn't valid JSON")
 
 
+# A JSON string, written so the regex engine doesn't backtrack on long ones.
+_JSON_STRING = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"', re.DOTALL)
+_BRACKET = re.compile(r"[\[\]{}]")
+
+
+def _check_depth_before_parsing(text: str, max_depth: int) -> None:
+    # Whether json.loads survives deep nesting depends on the platform's stack (Windows raises
+    # RecursionError where Linux keeps going), so depth is checked before it ever runs.
+    depth = 0
+    for match in _BRACKET.finditer(_JSON_STRING.sub("", text)):
+        if match.group() in "[{":
+            depth += 1
+            if depth > max_depth:
+                raise BadFile(f"nested deeper than {max_depth} levels")
+        else:
+            depth -= 1
+
+
 def parse_json(data: bytes, limits: Limits) -> Any:
+    text = _decode(data)
+    _check_depth_before_parsing(text, limits.max_depth)
     try:
-        value = json.loads(
-            _decode(data), object_pairs_hook=_no_duplicate_keys, parse_constant=_no_constants
-        )
+        value = json.loads(text, object_pairs_hook=_no_duplicate_keys, parse_constant=_no_constants)
     except RecursionError:
         raise BadFile("nested too deeply") from None
     except json.JSONDecodeError as e:

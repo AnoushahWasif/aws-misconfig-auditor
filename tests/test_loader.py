@@ -215,8 +215,9 @@ def test_extra_files_are_never_opened(tmp_path: Path) -> None:
         (b'{"a": -Infinity}', "has -Infinity"),
         (b'{"SecurityGroups": [], "SecurityGroups": []}', "duplicate key"),
         (b'{"a": ' + b"9" * 5000 + b"}", "number too long"),
-        (b"[" * 100_000 + b"]" * 100_000, "nested too deeply"),
+        (b"[" * 100_000 + b"]" * 100_000, "nested deeper than 32"),
         (b"[" * 33 + b"]" * 33, "nested deeper than 32"),
+        (b'{"a": ' * 33 + b"1" + b"}" * 33, "nested deeper than 32"),
         (b"[]", "expected shape"),
         (b'{"SecurityGroups": "sg-1"}', "SecurityGroups: Input should be a valid list"),
     ],
@@ -228,6 +229,23 @@ def test_bad_json_file_is_a_gap(tmp_path: Path, content: bytes, reason: str) -> 
     assert reason in gap_for(export.gaps, rel)
     assert export.security_groups == {}
     assert len(export.gaps) == 1
+
+
+def test_brackets_inside_strings_dont_count_as_nesting(tmp_path: Path) -> None:
+    files = valid_files()
+    files["iam/account_summary.json"]["Note"] = '[[[[{{{{\\"[[[[' * 20
+    export = load_export(write_export(tmp_path, files))
+    assert export.gaps == []
+
+
+def test_exactly_the_depth_limit_is_fine(tmp_path: Path) -> None:
+    files = valid_files()
+    deep: Any = 1
+    for _ in range(30):  # plus the file's own object and SummaryMap: 32 levels
+        deep = [deep]
+    files["iam/account_summary.json"]["Extra"] = deep
+    export = load_export(write_export(tmp_path, files))
+    assert export.gaps == []
 
 
 def test_too_many_items_is_a_gap(tmp_path: Path) -> None:
