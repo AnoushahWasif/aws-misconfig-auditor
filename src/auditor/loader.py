@@ -88,7 +88,8 @@ def load_export(root: Path, limits: Limits | None = None) -> Export:
         try:
             data = _read(root / rel, limits.max_file_bytes)
         except FileNotFoundError:
-            gaps.append(Gap(rel, "not collected"))
+            error = manifest.errors.get(rel)
+            gaps.append(Gap(rel, f"not collected ({error})" if error else "not collected"))
             return None
         except BadFile as e:
             gaps.append(Gap(rel, str(e)))
