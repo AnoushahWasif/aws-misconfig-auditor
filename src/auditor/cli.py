@@ -1,10 +1,13 @@
+import re
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, NoReturn
 
 import typer
 
 from auditor import __version__
+from auditor.collector import CollectError, ExportWriter, enabled_regions, read_only_session, whoami
 from auditor.loader import ExportError, load_export
 
 app = typer.Typer(
@@ -33,6 +36,75 @@ def main(
     """Find risky AWS settings in an offline account export."""
 
 
+ACCOUNT_ID = re.compile(r"\d{12}")
+REGION = re.compile(r"[a-z]{2}(-[a-z]+)+-\d{1,2}")
+
+
+def _stdin_is_interactive() -> bool:
+    return sys.stdin.isatty()
+
+
+def _fail(message: str) -> NoReturn:
+    typer.echo(f"Error: {message}", err=True)
+    raise typer.Exit(2)
+
+
+@app.command()
+def collect(
+    profile: Annotated[
+        str,
+        typer.Option(
+            help="AWS profile to use. Required: the default profile is never used, because it "
+            "may belong to a different account."
+        ),
+    ],
+    out: Annotated[Path, typer.Option(help="New or empty folder for the export.")],
+    expect_account: Annotated[
+        str | None,
+        typer.Option(
+            help="Stop unless the profile is in this account. Needed when not interactive."
+        ),
+    ] = None,
+    region: Annotated[
+        list[str] | None,
+        typer.Option(help="Region to collect. Repeat for more. Default: every enabled region."),
+    ] = None,
+) -> None:
+    """Export one account's settings with read-only calls, for 'auditor scan'."""
+    if expect_account is not None and not ACCOUNT_ID.fullmatch(expect_account):
+        _fail("--expect-account must be a 12-digit account id")
+    for name in region or []:
+        if not REGION.fullmatch(name):
+            _fail(f"{name!r} isn't a region name like eu-west-2")
+
+    try:
+        session = read_only_session(profile)
+        identity = whoami(session)
+    except CollectError as e:
+        _fail(str(e))
+
+    alias = f" ({identity.alias})" if identity.alias else ""
+    typer.echo(f"Profile {profile} is account {identity.account_id}{alias}")
+    typer.echo(f"Signed in as {identity.arn}")
+
+    if expect_account is not None:
+        if identity.account_id != expect_account:
+            _fail(f"expected account {expect_account}, so nothing was collected")
+    elif not _stdin_is_interactive():
+        _fail("not running interactively: pass --expect-account to confirm the account")
+    elif not typer.confirm("Collect from this account?"):
+        typer.echo("Nothing collected.")
+        raise typer.Exit(1)
+
+    try:
+        regions = sorted(set(region)) if region else enabled_regions(session)
+        writer = ExportWriter(out)
+        manifest = writer.finish(identity, regions)
+    except CollectError as e:
+        _fail(str(e))
+    typer.echo(f"Wrote {len(manifest.files)} files to {out} for {len(regions)} regions")
+
+
 def _age(collected_at: datetime) -> str:
     delta = datetime.now(UTC) - collected_at
     if delta.total_seconds() < 0:
@@ -58,8 +130,7 @@ def scan(
     try:
         export = load_export(export_dir)
     except ExportError as e:
-        typer.echo(f"Error: {e}", err=True)
-        raise typer.Exit(2) from None
+        _fail(str(e))
 
     manifest = export.manifest
     collected = manifest.collected_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
