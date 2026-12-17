@@ -1,4 +1,5 @@
 import json
+import re
 import stat
 import sys
 from pathlib import Path
@@ -26,7 +27,8 @@ pytestmark = pytest.mark.usefixtures("aws")
 
 def collect(*args: str, input: str | None = None) -> tuple[int, str]:
     result = runner.invoke(app, ["collect", *args], input=input)
-    return result.exit_code, result.output
+    # Typer forces colour on GitHub Actions, which splits words with escape codes.
+    return result.exit_code, re.sub(r"\x1b\[[0-9;]*m", "", result.output)
 
 
 # Choosing the account
