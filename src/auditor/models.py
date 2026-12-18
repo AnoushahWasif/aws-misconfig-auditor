@@ -107,7 +107,9 @@ class PolicyVersion(AwsModel):
 
 
 class ManagedPolicy(AwsModel):
-    policy_name: str
+    # AWS documents PolicyName here, but moto leaves it out. The ARN ends in the name and is
+    # what the rules use, so a missing name shouldn't cost the whole IAM file.
+    policy_name: str | None = None
     arn: str
     default_version_id: str
     attachment_count: StrictInt = 0
@@ -185,7 +187,7 @@ class BucketAcl(AwsModel):
 
 class Bucket(AwsModel):
     name: str
-    region: str
+    region: str | None
     policy: PolicyDocument | None
     acl: BucketAcl | None
     public_access_block: PublicAccessBlockConfiguration | None
