@@ -7,7 +7,14 @@ from typing import Annotated, NoReturn
 import typer
 
 from auditor import __version__
-from auditor.collector import CollectError, ExportWriter, enabled_regions, read_only_session, whoami
+from auditor.collector import (
+    CollectError,
+    ExportWriter,
+    collect_all,
+    enabled_regions,
+    read_only_session,
+    whoami,
+)
 from auditor.loader import ExportError, load_export
 
 app = typer.Typer(
@@ -99,10 +106,18 @@ def collect(
     try:
         regions = sorted(set(region)) if region else enabled_regions(session)
         writer = ExportWriter(out)
-        manifest = writer.finish(identity, regions)
+        typer.echo(f"Collecting from {len(regions)} regions...")
+        collection = collect_all(session, identity, regions, writer)
+        manifest = writer.finish(
+            identity, regions, collection.credential_report_generated_at, collection.errors
+        )
     except CollectError as e:
         _fail(str(e))
-    typer.echo(f"Wrote {len(manifest.files)} files to {out} for {len(regions)} regions")
+    typer.echo(f"Wrote {len(manifest.files)} files to {out}")
+    if manifest.errors:
+        typer.echo(f"Skipped {len(manifest.errors)}, and the scan will list them as not checked:")
+        for rel, code in manifest.errors.items():
+            typer.echo(f"  {rel}: {code}")
 
 
 def _age(collected_at: datetime) -> str:
