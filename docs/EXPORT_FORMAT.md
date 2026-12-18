@@ -29,11 +29,15 @@ Files are UTF-8 JSON, except the credential report, which is the CSV that AWS re
   "credential_report_generated_at": "2026-12-17T09:12:00Z",
   "files": {
     "iam/account_summary.json": "<sha-256 hex>"
+  },
+  "errors": {
+    "cloudtrail/trails.json": "AccessDenied"
   }
 }
 ```
 
 - `files` maps each file's path to its SHA-256. The scan only opens the paths listed above, never a path taken from the manifest, and it compares each file's hash with this map.
+- `errors` lists the files the collector couldn't write and the AWS error code it got, so the scan can say "not collected (AccessDenied)". Codes are letters, digits and dots only.
 - Region names must look like AWS region names (`eu-west-2`), because they become folder names.
 - Times must include a time zone.
 
@@ -45,11 +49,17 @@ Files are UTF-8 JSON, except the credential report, which is the CSV that AWS re
 | `iam/authorization_details.json` | `iam:GetAccountAuthorizationDetails`, all pages merged | `UserDetailList`, `GroupDetailList`, `RoleDetailList`, `Policies`. Policy documents are JSON objects (boto3 decodes them), not URL-encoded strings |
 | `iam/credential_report.csv` | `iam:GetCredentialReport` | The CSV as AWS returns it |
 | `s3/account_public_access_block.json` | `s3control:GetPublicAccessBlock` | `{"PublicAccessBlockConfiguration": {...}}`, or `null` for the configuration when none is set |
-| `s3/buckets.json` | `s3:ListBuckets`, then per bucket `GetBucketLocation`, `GetBucketPolicy`, `GetBucketAcl`, `GetPublicAccessBlock` | `{"Buckets": [{"Name", "Region", "Policy", "Acl", "PublicAccessBlock"}]}`. `Policy` and `PublicAccessBlock` are `null` when the bucket has none |
+| `s3/buckets.json` | `s3:ListBuckets`, then per bucket `GetBucketLocation`, `GetBucketPolicy`, `GetBucketAcl`, `GetPublicAccessBlock` | `{"Buckets": [{"Name", "Region", "Policy", "Acl", "PublicAccessBlock", "CollectionErrors"}]}`. `Policy` and `PublicAccessBlock` are `null` when the bucket has none. `CollectionErrors` maps an operation to its error code when a setting couldn't be read: then its `null` means unknown, not "not set" |
 | `cloudtrail/trails.json` | `cloudtrail:DescribeTrails`, then `GetTrailStatus` per trail | `{"Trails": [{"Name", "TrailARN", "HomeRegion", "IsMultiRegionTrail", "LogFileValidationEnabled", "S3BucketName", "IsLogging"}]}`. `IsLogging` is `null` when the status couldn't be read |
 | `ec2/<region>/security_groups.json` | `ec2:DescribeSecurityGroups`, all pages merged | The response: `{"SecurityGroups": [...]}` |
 
 Fields the rules don't use are allowed and ignored.
+
+## Permissions for collect
+
+Collect makes only the 16 calls in `READ_ONLY_OPERATIONS` (`src/auditor/collector.py`), and refuses any other call before it's sent. The AWS managed policy `SecurityAudit` grants 15 of them (checked against its v96, December 2026). The 16th, `sts:GetCallerIdentity`, needs no permission. Note that the IAM action for `s3control:GetPublicAccessBlock` is `s3:GetAccountPublicAccessBlock`. Don't give the profile write access: collect never needs it.
+
+A call that's denied doesn't stop the run. The file is skipped and listed in the manifest's `errors`, or, for one bucket setting, in that bucket's `CollectionErrors`.
 
 ## What the scan does with a bad export
 
