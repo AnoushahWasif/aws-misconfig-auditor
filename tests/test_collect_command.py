@@ -14,6 +14,7 @@ from auditor.cli import app
 from auditor.collector import (
     READ_ONLY_OPERATIONS,
     CollectError,
+    Collection,
     ExportWriter,
     NotAllowed,
     read_only_session,
@@ -23,6 +24,13 @@ from auditor.loader import load_export
 
 runner = CliRunner()
 pytestmark = pytest.mark.usefixtures("aws")
+
+
+@pytest.fixture(autouse=True)
+def no_data_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    # These tests are about choosing the account. Collecting the data, which takes a few seconds
+    # per region in moto, is tested in test_collect_data.py.
+    monkeypatch.setattr(cli, "collect_all", lambda *_, **__: Collection(errors={}))
 
 
 def collect(*args: str, input: str | None = None) -> tuple[int, str]:

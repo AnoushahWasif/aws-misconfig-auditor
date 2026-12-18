@@ -20,6 +20,8 @@ AccountId = Annotated[str, StringConstraints(pattern=r"^\d{12}$")]
 # Region names become folder names, so nothing outside this shape is accepted.
 Region = Annotated[str, StringConstraints(pattern=r"^[a-z]{2}(-[a-z]+)+-\d{1,2}$")]
 Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+# An AWS error code such as AccessDenied, printed in the scan output, so nothing but plain names.
+ErrorCode = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9.]{1,64}$")]
 
 # Typed properly by the policy engine (day 4). Size and depth are already limited by the loader.
 PolicyDocument = dict[str, Any]
@@ -37,6 +39,8 @@ class Manifest(BaseModel):
     tool_version: str = Field(pattern=r"^[0-9A-Za-z.+\-]{1,64}$")
     credential_report_generated_at: AwareDatetime | None = None
     files: dict[str, Sha256] = Field(max_length=500)
+    # Files the collector couldn't write, and the error it got.
+    errors: dict[str, ErrorCode] = Field(default={}, max_length=500)
 
     @field_validator("regions")
     @classmethod
@@ -103,7 +107,9 @@ class PolicyVersion(AwsModel):
 
 
 class ManagedPolicy(AwsModel):
-    policy_name: str
+    # AWS documents PolicyName here, but moto leaves it out. The ARN ends in the name and is
+    # what the rules use, so a missing name shouldn't cost the whole IAM file.
+    policy_name: str | None = None
     arn: str
     default_version_id: str
     attachment_count: StrictInt = 0
@@ -181,10 +187,13 @@ class BucketAcl(AwsModel):
 
 class Bucket(AwsModel):
     name: str
-    region: str
+    region: str | None
     policy: PolicyDocument | None
     acl: BucketAcl | None
     public_access_block: PublicAccessBlockConfiguration | None
+    # Operation name to error code, for settings that couldn't be read. A None above with an
+    # entry here means "unknown", not "not set".
+    collection_errors: dict[str, ErrorCode] = {}
 
 
 class Buckets(AwsModel):

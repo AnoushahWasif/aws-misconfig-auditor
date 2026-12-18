@@ -165,6 +165,21 @@ def test_missing_file_is_a_gap(tmp_path: Path) -> None:
     assert export.buckets is not None
 
 
+def test_gap_gives_the_collector_error_when_there_was_one(tmp_path: Path) -> None:
+    files = valid_files()
+    del files["cloudtrail/trails.json"]
+    manifest = {**valid_manifest(), "errors": {"cloudtrail/trails.json": "AccessDenied"}}
+    export = load_export(write_export(tmp_path, files, manifest))
+    assert export.gaps == [Gap("cloudtrail/trails.json", "not collected (AccessDenied)")]
+
+
+def test_collector_errors_must_be_plain_codes(tmp_path: Path) -> None:
+    manifest = {**valid_manifest(), "errors": {"cloudtrail/trails.json": "\x1b[2J denied"}}
+    write_export(tmp_path, manifest=manifest)
+    with pytest.raises(ExportError, match="errors"):
+        load_export(tmp_path)
+
+
 def test_missing_region_is_a_gap(tmp_path: Path) -> None:
     manifest = {**valid_manifest(), "regions": ["us-east-1", "eu-west-2"]}
     export = load_export(write_export(tmp_path, manifest=manifest))
