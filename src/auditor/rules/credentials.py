@@ -170,21 +170,29 @@ def old_access_key(export: Export) -> Iterator[Finding]:
 def unused_credential(export: Export) -> Iterator[Finding]:
     now = _report_time(export)
 
-    def stale(used: datetime | None, since: datetime | None) -> bool:
-        # Count from the later of last use and when the credential was set, so a new or
-        # just-reset one isn't stale.
+    def idle_days(used: datetime | None, since: datetime | None) -> int | None:
+        """Days since the later of last use and when the credential was set, if over 45, so
+        a new or just-reset credential isn't stale."""
         known = [_utc(moment) for moment in (used, since) if moment is not None]
-        return bool(known) and now - max(known) > UNUSED_AFTER
+        if not known or now - max(known) <= UNUSED_AFTER:
+            return None
+        return (now - max(known)).days
+
+    def how(used: datetime | None, days: int) -> str:
+        if used is None:
+            return f"was never used, and was set {days} days ago"
+        return f"was last used {days} days ago"
 
     for row in _report(export):
         if row.is_root:
             continue
         password_set = row.password_last_changed or row.user_creation_time
-        if row.password_enabled and stale(row.password_last_used, password_set):
+        days = idle_days(row.password_last_used, password_set)
+        if row.password_enabled and days is not None:
             yield Finding(
                 rule=UNUSED_CREDENTIAL,
                 resource=row.arn,
-                detail=f"{row.user}'s console password hasn't been used in 45 days.",
+                detail=f"{row.user}'s console password {how(row.password_last_used, days)}.",
                 evidence={
                     "password_last_used": _date(row.password_last_used),
                     "password_last_changed": _date(row.password_last_changed),
@@ -192,11 +200,12 @@ def unused_credential(export: Export) -> Iterator[Finding]:
                 },
             )
         for number, rotated, used in _keys(row):
-            if stale(used, rotated):
+            days = idle_days(used, rotated)
+            if days is not None:
                 yield Finding(
                     rule=UNUSED_CREDENTIAL,
                     resource=row.arn,
-                    detail=f"{row.user}'s access key {number} hasn't been used in 45 days.",
+                    detail=f"{row.user}'s access key {number} {how(used, days)}.",
                     evidence={
                         f"access_key_{number}_last_used_date": _date(used),
                         f"access_key_{number}_last_rotated": _date(rotated),

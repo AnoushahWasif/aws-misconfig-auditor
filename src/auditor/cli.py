@@ -15,7 +15,9 @@ from auditor.collector import (
     read_only_session,
     whoami,
 )
+from auditor.findings import run_checks
 from auditor.loader import ExportError, load_export
+from auditor.rules import ALL_CHECKS
 
 app = typer.Typer(
     name="auditor",
@@ -120,6 +122,12 @@ def collect(
             typer.echo(f"  {rel}: {code}")
 
 
+def _safe(text: str) -> str:
+    """Names in the export are chosen by whoever controls the account, so an escape sequence in a
+    role name mustn't reach the terminal."""
+    return "".join(char if char.isprintable() else "?" for char in text)
+
+
 def _age(collected_at: datetime) -> str:
     delta = datetime.now(UTC) - collected_at
     if delta.total_seconds() < 0:
@@ -157,7 +165,26 @@ def scan(
     if export.gaps:
         typer.echo(f"Not checked ({len(export.gaps)}):")
         for gap in export.gaps:
-            typer.echo(f"  {gap.file}: {gap.reason}")
+            typer.echo(f"  {_safe(gap.file)}: {_safe(gap.reason)}")
     else:
         typer.echo("Every file loaded.")
-    typer.echo("No rules yet.")
+
+    result = run_checks(export, ALL_CHECKS)
+    typer.echo("")
+    if result.findings:
+        typer.echo(f"Findings ({len(result.findings)}):")
+        for finding in result.findings:
+            review = " [needs review]" if finding.needs_review else ""
+            level = finding.level.value.upper()
+            typer.echo(f"  {level:<8} {finding.rule.id}  {_safe(finding.detail)}{review}")
+            typer.echo(f"  {'':<8} {'':<7}  {_safe(finding.resource)}")
+    else:
+        typer.echo("No findings.")
+    if result.not_checked:
+        typer.echo(f"Rules not checked ({len(result.not_checked)}):")
+        for skipped in result.not_checked:
+            typer.echo(f"  {skipped.rule.id}: {_safe(skipped.reason)}")
+    typer.echo(
+        "Only identity policies were evaluated. SCPs and permission boundaries may block some "
+        "of what is reported here."
+    )
