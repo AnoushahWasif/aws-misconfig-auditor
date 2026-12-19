@@ -47,6 +47,12 @@ class Finding:
     evidence: dict[str, str] = field(default_factory=dict)
     # True when a Condition or policy variable means the export can't settle it.
     needs_review: bool = False
+    # Set when this finding is more or less severe than the rule's usual level.
+    severity: Severity | None = None
+
+    @property
+    def level(self) -> Severity:
+        return self.severity or self.rule.severity
 
 
 class NotChecked(Exception):
@@ -87,5 +93,5 @@ def run_checks(export: Export, checks: Iterable[Check]) -> ScanResult:
             findings.extend(check.run(export))
         except NotChecked as e:
             not_checked.append(Skipped(check.rule, str(e)))
-    findings.sort(key=lambda f: (f.rule.severity.rank, f.rule.id, f.resource))
+    findings.sort(key=lambda f: (f.level.rank, f.rule.id, f.resource))
     return ScanResult(findings, not_checked)
