@@ -143,6 +143,7 @@ class CredentialReportRow(BaseModel):
     user_creation_time: Annotated[datetime | None, Maybe]
     password_enabled: Annotated[bool | None, Maybe]
     password_last_used: Annotated[datetime | None, Maybe]
+    password_last_changed: Annotated[datetime | None, Maybe] = None
     mfa_active: bool
     access_key_1_active: bool
     access_key_1_last_rotated: Annotated[datetime | None, Maybe]

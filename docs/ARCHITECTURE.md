@@ -67,7 +67,7 @@ flowchart LR
 | Area | Rule |
 |------|------|
 | Root | Root has access keys. Root has no MFA |
-| Users | A console user without MFA. An access key older than 90 days. Credentials unused for 90 days |
+| Users | A console user without MFA. An access key older than 90 days. Credentials unused for 45 days (CIS v5.0.0 moved this from 90) |
 | IAM policies | A principal allowed `*` on `*`. A known privilege-escalation action set (for example `iam:PassRole` on `*` with `lambda:CreateFunction`, `iam:CreatePolicyVersion`, `iam:AttachUserPolicy`). A role whose trust policy allows any principal, or another account without a condition |
 | S3 | Account-level Block Public Access off. A bucket policy that allows `Principal: *` without a restricting condition. A bucket ACL granting AllUsers or AuthenticatedUsers |
 | Network | A security group open to `0.0.0.0/0` or `::/0` on SSH or RDP, on a common database port, or on all ports |
