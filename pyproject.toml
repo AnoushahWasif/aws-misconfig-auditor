@@ -16,6 +16,7 @@ auditor = "auditor.cli:app"
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.173.2",
     "moto[cloudtrail,ec2,iam,s3,s3control,sts]>=5.2.7",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
