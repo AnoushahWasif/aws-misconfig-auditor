@@ -1,0 +1,153 @@
+"""Rules over what each user's and role's identity policies allow.
+
+Only identity policies count here: an SCP or permission boundary may block what these rules
+report, and the report says so.
+"""
+
+from collections.abc import Iterator
+
+from auditor.engine import Decision, Result, StatementRef, evaluate
+from auditor.findings import Check, Finding, NotChecked, Rule, Severity
+from auditor.loader import AUTHORIZATION_DETAILS, Export
+from auditor.principals import Principal, principals
+
+ADMIN = Rule(
+    id="IAM-006",
+    title="User or role allowed every action on every resource",
+    severity=Severity.HIGH,
+    why="Full admin access means one leaked credential or one bad script can delete or read "
+    "anything in the account, including the audit trail.",
+    fix="Grant only the actions this user or role needs. Keep full admin for a few people who "
+    "sign in through a role with MFA, not for long-lived users or app roles.",
+    needs=(AUTHORIZATION_DETAILS,),
+)
+
+ESCALATION = Rule(
+    id="IAM-007",
+    title="User or role can raise its own permissions",
+    severity=Severity.HIGH,
+    why="These permissions let a principal give itself, or a role it controls, more access than "
+    "it was meant to have. They are admin access one step removed.",
+    fix="Remove the listed actions, or limit them to specific resources. iam:PassRole should name "
+    "the exact roles it may pass.",
+    needs=(AUTHORIZATION_DETAILS,),
+)
+
+UNREADABLE = Rule(
+    id="IAM-008",
+    title="Policy couldn't be evaluated",
+    severity=Severity.LOW,
+    why="The rules above can't see what this policy allows, so a problem in it would be missed.",
+    fix="Check that the export is complete (collect again with SecurityAudit), then review the "
+    "named policy by hand.",
+    needs=(AUTHORIZATION_DETAILS,),
+)
+
+# Known ways to escalate when each action is allowed on any resource. From Rhino Security Labs'
+# published list, trimmed to services the export covers well.
+ESCALATION_PATHS: list[tuple[str, ...]] = [
+    ("iam:CreatePolicyVersion",),
+    ("iam:SetDefaultPolicyVersion",),
+    ("iam:CreateAccessKey",),
+    ("iam:CreateLoginProfile",),
+    ("iam:UpdateLoginProfile",),
+    ("iam:AttachUserPolicy",),
+    ("iam:AttachGroupPolicy",),
+    ("iam:AttachRolePolicy", "sts:AssumeRole"),
+    ("iam:PutUserPolicy",),
+    ("iam:PutGroupPolicy",),
+    ("iam:PutRolePolicy", "sts:AssumeRole"),
+    ("iam:AddUserToGroup",),
+    ("iam:UpdateAssumeRolePolicy", "sts:AssumeRole"),
+    ("iam:PassRole", "ec2:RunInstances"),
+    ("iam:PassRole", "lambda:CreateFunction", "lambda:InvokeFunction"),
+    ("iam:PassRole", "cloudformation:CreateStack"),
+    ("iam:PassRole", "glue:CreateDevEndpoint"),
+    ("lambda:UpdateFunctionCode",),
+    ("glue:UpdateDevEndpoint",),
+]
+
+EVERYTHING = "*"
+
+
+def _principals(export: Export) -> list[Principal]:
+    if export.authorization_details is None:
+        raise NotChecked("the IAM authorization details weren't loaded")
+    return principals(export.authorization_details)
+
+
+def _refs(refs: tuple[StatementRef, ...]) -> str:
+    return "; ".join(
+        f"{r.source}, statement {r.index}" + (f" ({r.sid})" if r.sid else "") for r in refs
+    )
+
+
+def _evidence(result: Result) -> dict[str, str]:
+    evidence = {}
+    if result.allowed_by:
+        evidence["allowed by"] = _refs(result.allowed_by)
+    if result.uncertain:
+        evidence["depends on a condition or variable"] = _refs(result.uncertain)
+    return evidence
+
+
+def _is_admin(p: Principal) -> Result:
+    return evaluate(p.policies, EVERYTHING, EVERYTHING)
+
+
+def admin(export: Export) -> Iterator[Finding]:
+    for p in _principals(export):
+        result = _is_admin(p)
+        if result.decision in (Decision.ALLOWED, Decision.NEEDS_REVIEW):
+            yield Finding(
+                rule=ADMIN,
+                resource=p.arn,
+                detail=f"{p.kind.capitalize()} {p.name} is allowed every action on every resource.",
+                evidence=_evidence(result),
+                needs_review=result.decision is Decision.NEEDS_REVIEW,
+            )
+
+
+def escalation(export: Export) -> Iterator[Finding]:
+    for p in _principals(export):
+        admin_decision = _is_admin(p).decision
+        if admin_decision is Decision.ALLOWED:
+            continue  # IAM-006 already says it can do anything.
+        found: dict[str, str] = {}
+        sure = False
+        for path in ESCALATION_PATHS:
+            results = [evaluate(p.policies, action, EVERYTHING) for action in path]
+            decisions = {r.decision for r in results}
+            if not decisions <= {Decision.ALLOWED, Decision.NEEDS_REVIEW}:
+                continue
+            path_sure = decisions == {Decision.ALLOWED}
+            sure = sure or path_sure
+            refs = tuple(ref for r in results for ref in (*r.allowed_by, *r.uncertain))
+            label = " + ".join(path) + ("" if path_sure else " (depends on a condition)")
+            found[label] = _refs(tuple(dict.fromkeys(refs)))
+        # A conditional admin already gets a needs-review IAM-006. Only a path that works without
+        # that condition adds anything.
+        if found and (sure or admin_decision is not Decision.NEEDS_REVIEW):
+            yield Finding(
+                rule=ESCALATION,
+                resource=p.arn,
+                detail=f"{p.kind.capitalize()} {p.name} has {len(found)} way(s) to raise its "
+                "own permissions.",
+                evidence=found,
+                needs_review=not sure,
+            )
+
+
+def unreadable(export: Export) -> Iterator[Finding]:
+    for p in _principals(export):
+        for problem in p.problems:
+            yield Finding(
+                rule=UNREADABLE,
+                resource=p.arn,
+                detail=f"Part of {p.kind} {p.name}'s permissions couldn't be read.",
+                evidence={"problem": problem},
+                needs_review=True,
+            )
+
+
+CHECKS = [Check(ADMIN, admin), Check(ESCALATION, escalation), Check(UNREADABLE, unreadable)]
