@@ -40,7 +40,11 @@ flowchart LR
 
 - **collect:** a CLI command using boto3 with read-only calls only. It needs an explicit `--profile`, prints the account id it's connected to, and asks before going on. It writes one JSON file per call and a `manifest.json` with the account id, regions, time and tool version.
 - **load:** reads the export into typed models (Pydantic) with limits on file size, nesting and counts. A missing file is a gap in the report ("CloudTrail not collected"), not a crash and not a pass.
-- **policy engine:** answers "does this policy allow action A on resource R?" for IAM policy documents. It handles `*` and `?` in actions and resources, `NotAction` and `NotResource`, and explicit `Deny`. A statement with a `Condition` it can't evaluate counts as "allowed with conditions", and the finding is marked "needs review" rather than dropped.
+- **policy engine:** answers "does this policy allow action A on resource R?" for IAM policy documents. It handles `*` and `?` in actions and resources, `NotAction` and `NotResource`, and explicit `Deny`. A statement with a `Condition` it can't evaluate counts as "allowed with conditions", and the finding is marked "needs review" rather than dropped. What it doesn't model, all on the side of reporting too much rather than too little:
+  - Only identity policies: SCPs, permission boundaries, session policies and resource policies aren't evaluated, so an "allowed" may in fact be blocked higher up.
+  - The whole ARN is matched as one string. IAM keeps a `*` in the middle of an ARN segment inside that segment (only a `*` at the end of a segment runs past the colons), so a mid-segment `*` can match more here than in AWS.
+  - A policy variable such as `${aws:username}` is matched like `*` and makes the result "needs review".
+  - A query for `*` means the literal value, so `NotAction: iam:*` counts as allowing every action.
 - **rules:** small functions, one per check, each with an id, a severity, a short why, static fix text, and the CIS AWS Foundations Benchmark control where one applies. Each returns findings with evidence: the resource ARN and the exact values that triggered it.
 - **explainer:** optional (`--explain`). It sends one finding and its evidence to a local model through Ollama and gets JSON back: a summary, the impact and fix steps. Checks before use:
   - the JSON matches the schema and length limits;
