@@ -1,0 +1,91 @@
+"""Rules, the findings they report, and running them over an export.
+
+A rule that can't run, because its file is missing or the export can't answer the question, is
+listed as not checked. It never passes quietly.
+"""
+
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from enum import Enum
+
+from auditor.loader import Export
+
+
+class Severity(Enum):
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+    @property
+    def rank(self) -> int:
+        return _RANK[self]
+
+
+_RANK = {Severity.CRITICAL: 0, Severity.HIGH: 1, Severity.MEDIUM: 2, Severity.LOW: 3}
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    title: str
+    severity: Severity
+    why: str
+    fix: str
+    # Export files the rule reads. If any is missing, the rule is not checked.
+    needs: tuple[str, ...]
+    # CIS AWS Foundations Benchmark v5.0.0 recommendation, where one applies.
+    cis: str | None = None
+
+
+@dataclass(frozen=True)
+class Finding:
+    rule: Rule
+    resource: str
+    detail: str
+    # The exact values that triggered the rule, shown as they are in the export.
+    evidence: dict[str, str] = field(default_factory=dict)
+    # True when a Condition or policy variable means the export can't settle it.
+    needs_review: bool = False
+
+
+class NotChecked(Exception):
+    """Raised by a check that can't decide from this export. The message says why."""
+
+
+type CheckFn = Callable[[Export], Iterable[Finding]]
+
+
+@dataclass(frozen=True)
+class Check:
+    rule: Rule
+    run: CheckFn
+
+
+@dataclass(frozen=True)
+class Skipped:
+    rule: Rule
+    reason: str
+
+
+@dataclass(frozen=True)
+class ScanResult:
+    findings: list[Finding]
+    not_checked: list[Skipped]
+
+
+def run_checks(export: Export, checks: Iterable[Check]) -> ScanResult:
+    missing = {gap.file for gap in export.gaps}
+    findings: list[Finding] = []
+    not_checked: list[Skipped] = []
+    for check in checks:
+        absent = [name for name in check.rule.needs if name in missing]
+        if absent:
+            not_checked.append(Skipped(check.rule, f"{', '.join(absent)} not loaded"))
+            continue
+        try:
+            findings.extend(check.run(export))
+        except NotChecked as e:
+            not_checked.append(Skipped(check.rule, str(e)))
+    findings.sort(key=lambda f: (f.rule.severity.rank, f.rule.id, f.resource))
+    return ScanResult(findings, not_checked)
