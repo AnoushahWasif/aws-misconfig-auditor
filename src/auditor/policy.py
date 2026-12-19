@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 VERSIONS = {"2012-10-17", "2008-10-17"}
+PRINCIPAL_TYPES = {"AWS", "Service", "Federated", "CanonicalUser"}
 _STATEMENT_KEYS = {
     "Sid",
     "Effect",
@@ -42,6 +43,12 @@ class Statement:
     resources: tuple[str, ...]
     not_resource: bool
     has_condition: bool
+    # Condition keys in lower case (IAM ignores their case), such as "aws:sourceaccount".
+    condition_keys: tuple[str, ...] = ()
+    # (type, value) pairs such as ("AWS", "123456789012") or ("Service", "ec2.amazonaws.com").
+    # A bare "Principal": "*" is ("*", "*"). Empty for identity policies.
+    principals: tuple[tuple[str, str], ...] = ()
+    not_principal: bool = False
 
 
 @dataclass(frozen=True)
@@ -101,9 +108,21 @@ def _parse_statement(item: object, index: int) -> Statement:
     if "Resource" in item or not_resource:
         resources = _strings(item["NotResource" if not_resource else "Resource"], where)
 
+    if "Principal" in item and "NotPrincipal" in item:
+        raise PolicyError(f"{where} has both Principal and NotPrincipal")
+    not_principal = "NotPrincipal" in item
+    principals: tuple[tuple[str, str], ...] = ()
+    if "Principal" in item or not_principal:
+        principals = _principals(item["NotPrincipal" if not_principal else "Principal"], where)
+
     condition = item.get("Condition")
     if condition is not None and not isinstance(condition, dict):
         raise PolicyError(f"{where}: Condition isn't an object")
+    condition_keys: list[str] = []
+    for block in (condition or {}).values():
+        if not isinstance(block, dict):
+            raise PolicyError(f"{where}: a Condition operator isn't followed by an object")
+        condition_keys.extend(key.lower() for key in block)
 
     return Statement(
         index=index,
@@ -114,15 +133,32 @@ def _parse_statement(item: object, index: int) -> Statement:
         resources=resources,
         not_resource=not_resource,
         has_condition=bool(condition),
+        condition_keys=tuple(condition_keys),
+        principals=principals,
+        not_principal=not_principal,
     )
 
 
-def _strings(value: object, where: str) -> tuple[str, ...]:
+def _principals(value: object, where: str) -> tuple[tuple[str, str], ...]:
+    if value == "*":
+        return (("*", "*"),)
+    if not isinstance(value, dict) or not value:
+        raise PolicyError(f'{where}: Principal isn\'t "*" or a non-empty object')
+    if not set(value) <= PRINCIPAL_TYPES:
+        raise PolicyError(f"{where}: Principal has a type IAM doesn't allow")
+    return tuple(
+        (kind, entry)
+        for kind, raw in value.items()
+        for entry in _strings(raw, where, "a principal")
+    )
+
+
+def _strings(value: object, where: str, what: str = "an action or resource") -> tuple[str, ...]:
     if isinstance(value, str):
         return (value,)
     # An empty list would turn NotAction or NotResource into "everything".
     if not isinstance(value, list) or not value:
-        raise PolicyError(f"{where}: an action or resource isn't a string or a non-empty list")
+        raise PolicyError(f"{where}: {what} isn't a string or a non-empty list")
     if not all(isinstance(v, str) for v in value):
-        raise PolicyError(f"{where}: an action or resource list holds something other than text")
+        raise PolicyError(f"{where}: {what} list holds something other than text")
     return tuple(value)
