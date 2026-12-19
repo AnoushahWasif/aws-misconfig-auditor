@@ -95,6 +95,7 @@ class Role(AwsModel):
     role_name: str
     role_id: str
     arn: str
+    path: str = "/"
     assume_role_policy_document: PolicyDocument
     role_policy_list: list[InlinePolicy] = []
     attached_managed_policies: list[AttachedPolicy] = []
