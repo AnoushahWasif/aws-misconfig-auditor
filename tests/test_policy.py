@@ -124,3 +124,68 @@ def test_errors_never_repeat_policy_text() -> None:
         with pytest.raises(PolicyError) as error:
             parse_policy(document, SOURCE)
         assert marker not in str(error.value)
+
+
+def test_principals_are_parsed() -> None:
+    trust = {
+        "Effect": "Allow",
+        "Principal": {
+            "AWS": ["111122223333", "arn:aws:iam::444455556666:root"],
+            "Service": "ec2.amazonaws.com",
+        },
+        "Action": "sts:AssumeRole",
+        "Condition": {"StringEquals": {"sts:ExternalId": "x", "aws:PrincipalOrgID": "o-1"}},
+    }
+    [statement] = parse_policy(doc(trust), SOURCE).statements
+    assert statement.principals == (
+        ("AWS", "111122223333"),
+        ("AWS", "arn:aws:iam::444455556666:root"),
+        ("Service", "ec2.amazonaws.com"),
+    )
+    assert not statement.not_principal
+    assert statement.condition_keys == ("sts:externalid", "aws:principalorgid")
+
+
+def test_star_principal_and_not_principal() -> None:
+    star = {"Effect": "Allow", "Principal": "*", "Action": "s3:GetObject", "Resource": "*"}
+    negated = {
+        "Effect": "Allow",
+        "NotPrincipal": {"AWS": "111122223333"},
+        "Action": "sts:AssumeRole",
+    }
+    first, second = parse_policy(doc(star, negated), SOURCE).statements
+    assert first.principals == (("*", "*"),)
+    assert second.not_principal
+    assert second.principals == (("AWS", "111122223333"),)
+
+
+@pytest.mark.parametrize(
+    ("principal", "message"),
+    [
+        ("everyone", "Principal isn't"),
+        ({}, "Principal isn't"),
+        ({"Anyone": "*"}, "type IAM doesn't allow"),
+        ({"AWS": []}, "a principal isn't a string or a non-empty list"),
+        ({"AWS": [1]}, "a principal list holds something other than text"),
+    ],
+)
+def test_bad_principals_are_rejected(principal: object, message: str) -> None:
+    statement = {"Effect": "Allow", "Principal": principal, "Action": "sts:AssumeRole"}
+    with pytest.raises(PolicyError, match=message):
+        parse_policy(doc(statement), SOURCE)
+
+
+def test_principal_and_not_principal_together_are_rejected() -> None:
+    statement = {
+        "Effect": "Allow",
+        "Principal": "*",
+        "NotPrincipal": "*",
+        "Action": "sts:AssumeRole",
+    }
+    with pytest.raises(PolicyError, match="both Principal and NotPrincipal"):
+        parse_policy(doc(statement), SOURCE)
+
+
+def test_condition_operator_must_hold_an_object() -> None:
+    with pytest.raises(PolicyError, match="Condition operator"):
+        parse_policy(doc(allow(Condition={"Bool": "true"})), SOURCE)
