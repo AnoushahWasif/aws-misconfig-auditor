@@ -239,8 +239,8 @@ def test_unused_and_never_used_keys(tmp_path: Path) -> None:
     findings = scan(tmp_path, root(), bob)
     assert ids(findings) == ["IAM-005", "IAM-005"]
     assert {f.detail for f in findings} == {
-        "bob's access key 1 hasn't been used in 45 days.",
-        "bob's access key 2 hasn't been used in 45 days.",
+        "bob's access key 1 was last used 76 days ago.",
+        "bob's access key 2 was never used, and was set 77 days ago.",
     }
 
 
