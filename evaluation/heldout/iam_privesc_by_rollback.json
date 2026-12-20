@@ -1,0 +1,203 @@
+{
+  "scenario": "iam_privesc_by_rollback",
+  "source": {
+    "repo": "RhinoSecurityLabs/cloudgoat",
+    "commit": "8b0895b6e849f9c6cd8fa30e885bc81927b1d5cc",
+    "paths": [
+      "cloudgoat/scenarios/aws/iam_privesc_by_rollback/terraform/iam.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_rollback/terraform/null_resource.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_rollback/terraform/policies/v1.json",
+      "cloudgoat/scenarios/aws/iam_privesc_by_rollback/terraform/policies/v2.json",
+      "cloudgoat/scenarios/aws/iam_privesc_by_rollback/terraform/policies/v3.json",
+      "cloudgoat/scenarios/aws/iam_privesc_by_rollback/terraform/policies/v4.json",
+      "cloudgoat/scenarios/aws/iam_privesc_by_rollback/terraform/policies/v5.json"
+    ]
+  },
+  "account_id": "444455556666",
+  "regions": [
+    "us-east-1"
+  ],
+  "files": {
+    "iam/account_summary.json": {
+      "SummaryMap": {
+        "AccountMFAEnabled": 1,
+        "AccountAccessKeysPresent": 0,
+        "Users": 1,
+        "Groups": 0,
+        "Roles": 0,
+        "Policies": 1
+      }
+    },
+    "iam/authorization_details.json": {
+      "UserDetailList": [
+        {
+          "Path": "/",
+          "UserName": "raynor-cgid0001",
+          "UserId": "AIDA5B072B4F835ABE103",
+          "Arn": "arn:aws:iam::444455556666:user/raynor-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [],
+          "GroupList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "cg-raynor-policy-cgid0001",
+              "PolicyArn": "arn:aws:iam::444455556666:policy/cg-raynor-policy-cgid0001"
+            }
+          ],
+          "Tags": []
+        }
+      ],
+      "GroupDetailList": [],
+      "RoleDetailList": [],
+      "Policies": [
+        {
+          "PolicyName": "cg-raynor-policy-cgid0001",
+          "PolicyId": "ANPAB5D0175E1BEAC0B6B",
+          "Arn": "arn:aws:iam::444455556666:policy/cg-raynor-policy-cgid0001",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "IAMPrivilegeEscalationByRollback",
+                    "Action": [
+                      "iam:Get*",
+                      "iam:List*",
+                      "iam:SetDefaultPolicyVersion"
+                    ],
+                    "Effect": "Allow",
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            },
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": {
+                  "Effect": "Deny",
+                  "Action": "*",
+                  "Resource": "*",
+                  "Condition": {
+                    "NotIpAddress": {
+                      "aws:SourceIp": [
+                        "192.0.2.0/24",
+                        "203.0.113.0/24"
+                      ]
+                    }
+                  }
+                }
+              },
+              "VersionId": "v2",
+              "IsDefaultVersion": false,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            },
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Action": "*",
+                    "Effect": "Allow",
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v3",
+              "IsDefaultVersion": false,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            },
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": {
+                  "Effect": "Allow",
+                  "Action": "iam:Get*",
+                  "Resource": "*",
+                  "Condition": {
+                    "DateGreaterThan": {
+                      "aws:CurrentTime": "2017-07-01T00:00:00Z"
+                    },
+                    "DateLessThan": {
+                      "aws:CurrentTime": "2017-12-31T23:59:59Z"
+                    }
+                  }
+                }
+              },
+              "VersionId": "v4",
+              "IsDefaultVersion": false,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            },
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": {
+                  "Effect": "Allow",
+                  "Action": [
+                    "s3:ListBucket",
+                    "s3:GetObject",
+                    "s3:ListAllMyBuckets"
+                  ],
+                  "Resource": "*"
+                }
+              },
+              "VersionId": "v5",
+              "IsDefaultVersion": false,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        }
+      ]
+    },
+    "iam/credential_report.csv": "user,arn,user_creation_time,password_enabled,password_last_used,password_last_changed,password_next_rotation,mfa_active,access_key_1_active,access_key_1_last_rotated,access_key_1_last_used_date,access_key_1_last_used_region,access_key_1_last_used_service,access_key_2_active,access_key_2_last_rotated,access_key_2_last_used_date,access_key_2_last_used_region,access_key_2_last_used_service,cert_1_active,cert_1_last_rotated,cert_2_active,cert_2_last_rotated\r\n<root_account>,arn:aws:iam::444455556666:root,2020-01-01T00:00:00+00:00,not_supported,2026-12-01T08:00:00+00:00,not_supported,not_supported,true,false,N/A,N/A,N/A,N/A,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\nraynor-cgid0001,arn:aws:iam::444455556666:user/raynor-cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\n",
+    "s3/account_public_access_block.json": {
+      "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      }
+    },
+    "s3/buckets.json": {
+      "Buckets": []
+    },
+    "cloudtrail/trails.json": {
+      "Trails": [
+        {
+          "Name": "main-trail",
+          "TrailARN": "arn:aws:cloudtrail:us-east-1:444455556666:trail/main-trail",
+          "HomeRegion": "us-east-1",
+          "IsMultiRegionTrail": true,
+          "LogFileValidationEnabled": true,
+          "S3BucketName": "cloudtrail-logs-444455556666",
+          "IsLogging": true
+        }
+      ]
+    },
+    "ec2/us-east-1/security_groups.json": {
+      "SecurityGroups": []
+    }
+  },
+  "labels": [
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:user/raynor-cgid0001",
+      "because": "The default version (v1) allows iam:SetDefaultPolicyVersion on *, the SetDefaultPolicyVersion escalation set: raynor can make v3 (* on *) the default.",
+      "source": "policies/v1.json:9"
+    }
+  ],
+  "not_represented": [
+    "Environment assumptions, not from the Terraform (same in every file): account-level S3 Block Public Access all four on; root has MFA and no access keys; AccountMFAEnabled 1; IAM users created 2026-12-10, access keys rotated 2026-12-10 and last used 2026-12-16; var.cg_whitelist modelled as 203.0.113.10/32; ${var.cgid} as cgid0001; account 444455556666, us-east-1. Default VPC security groups are not modelled.",
+    "The scenario defines no CloudTrail: one multi-region trail 'main-trail' that is logging with log file validation on is assumed (its log bucket is not in s3/buckets.json).",
+    "Policy versions v2 to v5 are created by a local-exec null_resource; they are in PolicyVersionList as non-default versions v2 to v5. v3 allows * on * but is not the default, so no IAM-006 label."
+  ]
+}

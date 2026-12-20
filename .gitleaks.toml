@@ -1,0 +1,11 @@
+# Gitleaks' default rules, plus one exception: the held-out CloudGoat fixtures name Secrets Manager
+# secrets by ARN, and the ARN's random suffix looks like an API key. An ARN isn't a credential.
+# Only lines holding such an ARN are skipped; a path rule would hide the whole folder, because
+# Gitleaks 8.24's global allowlist treats its conditions as OR.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Secrets Manager ARNs"
+regexTarget = "line"
+regexes = ['''^\s*"Resource": "arn:aws:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]+",?\s*$''']

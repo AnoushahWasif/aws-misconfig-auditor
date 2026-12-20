@@ -1,0 +1,31 @@
+# Evaluation
+
+Two parts, as planned in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#evaluation):
+
+| Part | Command | Output |
+|---|---|---|
+| Rules on held-out exports | `uv run python -m evaluation.rules_eval` | [RULES.md](RULES.md) |
+| Explainer, clean and with prompt injection | `uv run python -m evaluation.explainer_eval` (needs Ollama) | [EXPLAINER.md](EXPLAINER.md), `explainer.json` |
+
+## Held-out exports
+
+`heldout/` has 12 exports built from 10 [CloudGoat](https://github.com/RhinoSecurityLabs/cloudgoat) scenarios (BSD-3-Clause, commit `8b0895b`). Each file names the Terraform it came from and the findings it should produce.
+
+- They were labelled from the Terraform and the rule table in ARCHITECTURE.md only, without the rule code, and committed before the rules were run on them (see the git log). The rules weren't changed afterwards.
+- Where CloudGoat's Terraform leaves something to the account (account-level Block Public Access, CloudTrail, root MFA), the exports assume a reasonably set-up account. Two variants follow the Terraform literally instead: `iam_privesc_by_attachment__default_whitelist` uses the default `cg_whitelist` of `0.0.0.0/0`, and `s3_version_rollback_via_cfn__account_bpa_off` turns account Block Public Access off.
+- What an export can't hold isn't tested: EC2 instance metadata, user data, Lambda code, VPC peering routes. Each file lists these under `not_represented`.
+
+## What the rule results mean (21 Dec 2026)
+
+As labelled: 13 of 22 found, 12 extra, 9 missed (precision 52%, recall 59%). Sorted by cause:
+
+| | Count | Cause |
+|---|---:|---|
+| Extra IAM-008 | 12 | Each is an AWS managed policy attached by ARN whose document isn't in the fixture (only AdministratorAccess was written out). IAM-008 is right to say it can't evaluate them. The collector asks for every entity type, so a real export carries these documents. A fixture gap, not a rule error. |
+| Missed IAM-007 on an admin principal | 4 | By design: IAM-007 isn't reported when IAM-006 already says the principal can do anything. The rule table didn't say so; it does now. |
+| Missed NET-003 on port 22 | 1 | By design: SSH and RDP are reported as NET-001, not twice. The table now says so. |
+| Missed IAM-007, real | 4 | Escalation paths the rule doesn't know: `iam:PassRole` with `glue:CreateJob` + `glue:StartJobRun` (glue_privesc); `iam:PassRole` on one named role with `cloudformation:CreateStack` (both s3_version_rollback_via_cfn exports), since the rule only looks for these sets on `*`; and `iam:CreateAccessKey` under a `ResourceTag` condition that the same user can meet with `iam:TagUser` (iam_privesc_by_key_rotation). |
+
+Leaving out the fixture gap and the two design choices: 13 of 17 found (recall 76%), no wrong findings. The four real misses are all IAM-007, and all are escalation paths that need more than "this action set on `*`".
+
+Not exercised by any scenario: root credentials and MFA (IAM-001/002), console users without MFA (IAM-003), key age (IAM-004/005), role trust (IAM-009), all ports open (NET-002), public ACLs (S3-003) and a missing trail (CT-001). These are covered by the dev fixtures in `tests/` only.
