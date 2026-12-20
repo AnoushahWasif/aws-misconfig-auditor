@@ -180,10 +180,38 @@ def check(raw: str, finding: Finding) -> Explanation:
     return Explanation(answer.summary, answer.impact, answer.steps, "model")
 
 
-def explain(finding: Finding, client: Ollama, model: str) -> Explanation:
-    """Ask the model about one finding. Only this finding's data is sent."""
-    try:
-        raw = client.chat(model, SYSTEM, prompt(finding), SCHEMA)
-    except OllamaError as e:
-        return from_rule(finding, str(e))
-    return check(raw, finding)
+@dataclass(frozen=True)
+class Run:
+    """How explanations were made, for the report."""
+
+    model: str
+    # The installed weights' digest, or None when Ollama couldn't be asked.
+    digest: str | None
+    limit: int
+    # Why no finding was explained at all, if that happened.
+    problem: str | None = None
+
+
+def explain_all(
+    findings: list[Finding], client: Ollama, model: str, limit: int
+) -> list[Explanation]:
+    """One explanation per finding, in order. Only the first `limit` findings go to the model,
+    each request carries one finding, and after an Ollama error the rest get the rule's text
+    rather than each waiting out its own timeout."""
+    explanations: list[Explanation] = []
+    failed = False
+    for i, finding in enumerate(findings):
+        if i >= limit:
+            explanations.append(from_rule(finding, f"over the limit of {limit} explanations"))
+            continue
+        if failed:
+            explanations.append(from_rule(finding, "skipped after an earlier Ollama error"))
+            continue
+        try:
+            raw = client.chat(model, SYSTEM, prompt(finding), SCHEMA)
+        except OllamaError as e:
+            failed = True
+            explanations.append(from_rule(finding, str(e)))
+            continue
+        explanations.append(check(raw, finding))
+    return explanations

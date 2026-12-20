@@ -9,7 +9,7 @@ from auditor.explainer import (
     SCHEMA,
     SYSTEM,
     check,
-    explain,
+    explain_all,
     from_rule,
     prompt,
     ungrounded,
@@ -209,22 +209,42 @@ def test_ordinary_wording_is_not_a_claim(text: str) -> None:
     assert not unsafe_claim(text)
 
 
-def test_explain_sends_only_this_finding() -> None:
+def test_explain_all_sends_one_finding_per_request() -> None:
     client = _FakeClient(_answer())
-    explanation = explain(FINDING, client, "qwen2.5-coder:7b")  # type: ignore[arg-type]
-    assert explanation.source == "model"
+    explanations = explain_all([FINDING, SG_FINDING], client, "qwen2.5-coder:7b", 20)  # type: ignore[arg-type]
+    assert explanations[0].source == "model"
+    assert len(client.calls) == 2
     model, system, user, schema = client.calls[0]
     assert model == "qwen2.5-coder:7b"
     assert system == SYSTEM
     assert schema == SCHEMA
     assert user == prompt(FINDING)
     assert SG_FINDING.resource not in user
+    assert client.calls[1][2] == prompt(SG_FINDING)
 
 
-def test_explain_falls_back_when_ollama_fails() -> None:
+def test_explain_all_stops_at_the_limit() -> None:
+    client = _FakeClient(_answer())
+    explanations = explain_all([FINDING, SG_FINDING, FINDING], client, "m", 1)  # type: ignore[arg-type]
+    assert len(client.calls) == 1
+    assert [e.source for e in explanations] == ["model", "rule", "rule"]
+    assert explanations[1] == from_rule(SG_FINDING, "over the limit of 1 explanations")
+
+
+def test_explain_all_stops_asking_after_an_ollama_error() -> None:
     client = _FakeClient(error="Ollama took longer than 60 seconds")
-    explanation = explain(FINDING, client, "m")  # type: ignore[arg-type]
-    assert explanation == from_rule(FINDING, "Ollama took longer than 60 seconds")
+    explanations = explain_all([FINDING, SG_FINDING], client, "m", 20)  # type: ignore[arg-type]
+    assert len(client.calls) == 1
+    assert explanations == [
+        from_rule(FINDING, "Ollama took longer than 60 seconds"),
+        from_rule(SG_FINDING, "skipped after an earlier Ollama error"),
+    ]
+
+
+def test_explain_all_with_no_findings_asks_nothing() -> None:
+    client = _FakeClient(_answer())
+    assert explain_all([], client, "m", 20) == []  # type: ignore[arg-type]
+    assert client.calls == []
 
 
 @given(st.text(max_size=2000))
