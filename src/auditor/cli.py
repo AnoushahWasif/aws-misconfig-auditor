@@ -16,8 +16,10 @@ from auditor.collector import (
     read_only_session,
     whoami,
 )
+from auditor.explainer import Explanation, Run, explain_all, from_rule
 from auditor.findings import Finding, Severity, run_checks
 from auditor.loader import ExportError, load_export
+from auditor.ollama import DEFAULT_URL, Ollama, OllamaError
 from auditor.output import write
 from auditor.report import SCOPE_NOTE, build
 from auditor.rules import ALL_CHECKS
@@ -154,6 +156,26 @@ def _failing(findings: list[Finding], fail_on: FailOn) -> list[Finding]:
     return [finding for finding in findings if finding.level.rank <= threshold]
 
 
+def _explain(
+    findings: list[Finding], client: Ollama, model: str, limit: int
+) -> tuple[list[Explanation], Run]:
+    try:
+        digest = client.model_digest(model)
+    except OllamaError as e:
+        typer.echo(f"Explanations: rule text only, because {_safe(str(e))}")
+        problem = str(e)
+        return [from_rule(f, problem) for f in findings], Run(model, None, limit, problem)
+    count = min(limit, len(findings))
+    typer.echo(f"Explaining {count} of {len(findings)} findings with {_safe(model)}...")
+    explanations = explain_all(findings, client, model, limit)
+    used = sum(e.source == "model" for e in explanations[:count])
+    typer.echo(f"Explanations: {used} from the model, {len(findings) - used} from rule text.")
+    reasons = {e.fallback_reason for e in explanations[:count] if e.source == "rule"}
+    for reason in sorted(r for r in reasons if r):
+        typer.echo(f"  rule text because {_safe(reason)}")
+    return explanations, Run(model, digest, limit)
+
+
 @app.command()
 def scan(
     export_dir: Annotated[
@@ -179,8 +201,37 @@ def scan(
             "included. 'none' always exits 0 once the scan has run."
         ),
     ] = FailOn.LOW,
+    explain: Annotated[
+        bool,
+        typer.Option(
+            help="Add a plain-language explanation to each finding in the reports, from a local "
+            "Ollama model. Findings and the exit code are the same either way."
+        ),
+    ] = False,
+    model: Annotated[str, typer.Option(help="Ollama model for --explain.")] = "qwen2.5-coder:7b",
+    ollama_url: Annotated[str, typer.Option(help="Ollama server for --explain.")] = DEFAULT_URL,
+    allow_remote_llm: Annotated[
+        bool,
+        typer.Option(
+            help="Let --ollama-url be another machine. Each finding's evidence is sent to it."
+        ),
+    ] = False,
+    explain_limit: Annotated[
+        int, typer.Option(min=0, help="Explain at most this many findings, most severe first.")
+    ] = 20,
+    explain_timeout: Annotated[
+        float, typer.Option(min=1, help="Seconds to wait for the model on one finding.")
+    ] = 120,
 ) -> None:
     """Check an export folder for risky settings."""
+    client = None
+    if explain:
+        if report is None:
+            _fail("--explain writes into the reports, so it needs --report")
+        try:
+            client = Ollama(ollama_url, timeout=explain_timeout, allow_remote=allow_remote_llm)
+        except OllamaError as e:
+            _fail(str(e))
     try:
         export = load_export(export_dir)
     except ExportError as e:
@@ -217,8 +268,12 @@ def scan(
             typer.echo(f"  {skipped.rule.id}: {_safe(skipped.reason)}")
     typer.echo(SCOPE_NOTE)
 
+    explanations, run = None, None
+    if client is not None:
+        explanations, run = _explain(result.findings, client, model, explain_limit)
+
     if report is not None:
-        built = build(export, result, ALL_CHECKS, datetime.now(UTC))
+        built = build(export, result, ALL_CHECKS, datetime.now(UTC), explanations, run)
         try:
             written = write(built, report)
         except OSError as e:
