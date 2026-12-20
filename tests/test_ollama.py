@@ -1,71 +1,12 @@
 import json
 import os
-import threading
 import time
-from collections.abc import Callable, Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any
+from http.server import BaseHTTPRequestHandler
 
 import pytest
+from fake_ollama import TAGS, FakeOllama, chat_answer, send, send_json
 
 from auditor.ollama import MAX_RESPONSE_BYTES, Ollama, OllamaError, is_loopback
-
-type Handler = Callable[[BaseHTTPRequestHandler], None]
-
-TAGS = {"models": [{"name": "qwen2.5-coder:7b", "model": "qwen2.5-coder:7b", "digest": "dae1"}]}
-
-
-def _send(req: BaseHTTPRequestHandler, status: int, body: bytes, **headers: str) -> None:
-    req.send_response(status)
-    for key, value in headers.items():
-        req.send_header(key, value)
-    req.send_header("Content-Length", str(len(body)))
-    req.end_headers()
-    req.wfile.write(body)
-
-
-def _not_found(req: BaseHTTPRequestHandler) -> None:
-    _send(req, 404, b"{}")
-
-
-def _json(req: BaseHTTPRequestHandler, data: Any) -> None:
-    _send(req, 200, json.dumps(data).encode())
-
-
-class _Server:
-    def __init__(self) -> None:
-        self.routes: dict[str, Handler] = {}
-        self.requests: list[tuple[str, dict[str, Any] | None]] = []
-        server = self
-
-        class Handle(BaseHTTPRequestHandler):
-            def log_message(self, *args: Any) -> None:
-                pass
-
-            def _route(self) -> None:
-                length = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(length)) if length else None
-                server.requests.append((self.path, body))
-                server.routes.get(self.path, _not_found)(self)
-
-            do_GET = _route  # noqa: N815
-            do_POST = _route  # noqa: N815
-
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handle)
-        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
-        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
-
-
-@pytest.fixture
-def server() -> Iterator[_Server]:
-    s = _Server()
-    yield s
-    s.httpd.shutdown()
-    s.httpd.server_close()
-
-
-def _chat_answer(content: str) -> Handler:
-    return lambda req: _json(req, {"message": {"role": "assistant", "content": content}})
 
 
 @pytest.mark.parametrize(
@@ -117,8 +58,8 @@ def test_malformed_urls_are_refused(url: str) -> None:
         Ollama(url, allow_remote=True)
 
 
-def test_chat_sends_one_turn_with_the_schema(server: _Server) -> None:
-    server.routes["/api/chat"] = _chat_answer('{"summary": "x"}')
+def test_chat_sends_one_turn_with_the_schema(server: FakeOllama) -> None:
+    server.routes["/api/chat"] = chat_answer('{"summary": "x"}')
     schema = {"type": "object"}
     answer = Ollama(server.url).chat("m", "system text", "user text", schema)
     assert answer == '{"summary": "x"}'
@@ -136,15 +77,15 @@ def test_chat_sends_one_turn_with_the_schema(server: _Server) -> None:
     }
 
 
-def test_model_digest(server: _Server) -> None:
-    server.routes["/api/tags"] = lambda req: _json(req, TAGS)
+def test_model_digest(server: FakeOllama) -> None:
+    server.routes["/api/tags"] = lambda req: send_json(req, TAGS)
     assert Ollama(server.url).model_digest("qwen2.5-coder:7b") == "dae1"
     with pytest.raises(OllamaError, match="isn't installed"):
         Ollama(server.url).model_digest("llama9")
 
 
-def test_redirects_are_not_followed(server: _Server) -> None:
-    server.routes["/api/chat"] = lambda req: _send(
+def test_redirects_are_not_followed(server: FakeOllama) -> None:
+    server.routes["/api/chat"] = lambda req: send(
         req, 307, b"", Location="http://10.0.0.5:11434/api/chat"
     )
     with pytest.raises(OllamaError, match="HTTP 307"):
@@ -153,9 +94,9 @@ def test_redirects_are_not_followed(server: _Server) -> None:
 
 
 def test_proxy_from_the_environment_is_ignored(
-    server: _Server, monkeypatch: pytest.MonkeyPatch
+    server: FakeOllama, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    server.routes["/api/chat"] = _chat_answer("ok")
+    server.routes["/api/chat"] = chat_answer("ok")
     for name in ("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"):
         monkeypatch.setenv(name, "http://10.255.255.1:3128")
     monkeypatch.delenv("NO_PROXY", raising=False)
@@ -164,17 +105,17 @@ def test_proxy_from_the_environment_is_ignored(
     assert Ollama(server.url, timeout=5).chat("m", "s", "u", {}) == "ok"
 
 
-def test_slow_server_times_out(server: _Server) -> None:
+def test_slow_server_times_out(server: FakeOllama) -> None:
     def slow(req: BaseHTTPRequestHandler) -> None:
         time.sleep(1.5)
-        _json(req, {})
+        send_json(req, {})
 
     server.routes["/api/chat"] = slow
     with pytest.raises(OllamaError, match="longer than 0.5 seconds"):
         Ollama(server.url, timeout=0.5).chat("m", "s", "u", {})
 
 
-def test_dripping_server_hits_the_overall_deadline(server: _Server) -> None:
+def test_dripping_server_hits_the_overall_deadline(server: FakeOllama) -> None:
     def drip(req: BaseHTTPRequestHandler) -> None:
         req.send_response(200)
         req.send_header("Content-Length", "100000")
@@ -192,8 +133,8 @@ def test_dripping_server_hits_the_overall_deadline(server: _Server) -> None:
     assert time.monotonic() - started < 3
 
 
-def test_oversized_answer_is_refused(server: _Server) -> None:
-    server.routes["/api/chat"] = lambda req: _send(req, 200, b" " * (MAX_RESPONSE_BYTES + 10))
+def test_oversized_answer_is_refused(server: FakeOllama) -> None:
+    server.routes["/api/chat"] = lambda req: send(req, 200, b" " * (MAX_RESPONSE_BYTES + 10))
     with pytest.raises(OllamaError, match="over"):
         Ollama(server.url).chat("m", "s", "u", {})
 
@@ -207,15 +148,15 @@ def test_oversized_answer_is_refused(server: _Server) -> None:
         (b'{"done": true}', "no message content"),
     ],
 )
-def test_bad_answers(server: _Server, body: bytes, message: str) -> None:
-    server.routes["/api/chat"] = lambda req: _send(req, 200, body)
+def test_bad_answers(server: FakeOllama, body: bytes, message: str) -> None:
+    server.routes["/api/chat"] = lambda req: send(req, 200, body)
     with pytest.raises(OllamaError, match=message) as error:
         Ollama(server.url).chat("m", "s", "u", {})
     assert "secret" not in str(error.value)
 
 
-def test_http_error_does_not_echo_the_body(server: _Server) -> None:
-    server.routes["/api/chat"] = lambda req: _send(req, 500, b"model crashed: secret details")
+def test_http_error_does_not_echo_the_body(server: FakeOllama) -> None:
+    server.routes["/api/chat"] = lambda req: send(req, 500, b"model crashed: secret details")
     with pytest.raises(OllamaError, match="HTTP 500") as error:
         Ollama(server.url).chat("m", "s", "u", {})
     assert "secret" not in str(error.value)
