@@ -1,4 +1,10 @@
 from auditor.findings import Check
-from auditor.rules import credentials, policies, s3, trust
+from auditor.rules import credentials, network, policies, s3, trust
 
-ALL_CHECKS: list[Check] = [*credentials.CHECKS, *policies.CHECKS, *trust.CHECKS, *s3.CHECKS]
+ALL_CHECKS: list[Check] = [
+    *credentials.CHECKS,
+    *policies.CHECKS,
+    *trust.CHECKS,
+    *s3.CHECKS,
+    *network.CHECKS,
+]
