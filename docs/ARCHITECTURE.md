@@ -64,16 +64,29 @@ flowchart LR
 
 ## Rules for the first version
 
-| Area | Rule |
-|------|------|
-| Root | Root has access keys. Root has no MFA |
-| Users | A console user without MFA. An access key older than 90 days. Credentials unused for 45 days (CIS v5.0.0 moved this from 90) |
-| IAM policies | A principal allowed `*` on `*`. A known privilege-escalation action set (for example `iam:PassRole` on `*` with `lambda:CreateFunction`, `iam:CreatePolicyVersion`, `iam:AttachUserPolicy`). A role whose trust policy allows any principal, or another account without a condition |
-| S3 | Account-level Block Public Access off. A bucket policy that allows `Principal: *` without a restricting condition. A bucket ACL granting AllUsers or AuthenticatedUsers |
-| Network | A security group open to `0.0.0.0/0` or `::/0` on SSH or RDP, on a common database port, or on all ports |
-| Logging | No multi-region CloudTrail that is logging. A trail without log file validation |
+| Id | Rule | Severity | CIS v5.0.0 |
+|----|------|----------|------------|
+| IAM-001 | Root has an active access key | critical | 1.3 |
+| IAM-002 | Root has no MFA | critical | 1.4 |
+| IAM-003 | Console user without MFA | high | 1.9 |
+| IAM-004 | Active access key not rotated in 90 days | medium | 1.13 |
+| IAM-005 | Password or access key unused for 45 days (v5.0.0 moved this from 90) | medium | 1.11 |
+| IAM-006 | User or role allowed `*` on `*` | high | none (IAM.1 isn't mapped to v5.0.0) |
+| IAM-007 | A known privilege-escalation action set on `*` (for example `iam:PassRole` with `lambda:CreateFunction`, `iam:CreatePolicyVersion`, `iam:AttachUserPolicy`) | high | none |
+| IAM-008 | A policy that couldn't be evaluated | low, needs review | none |
+| IAM-009 | Role trust open to anyone, to another account without a condition, or to a web-identity provider without a condition (GitHub without `:sub`) | critical to medium | none |
+| S3-001 | Account-level Block Public Access missing or partly off | high | 2.1.4 |
+| S3-002 | Bucket policy allows `Principal: *`, unless RestrictPublicBuckets stops it | high, critical for write | none |
+| S3-003 | Bucket ACL grants AllUsers or AuthenticatedUsers, unless IgnorePublicAcls stops it | high, critical for write | none |
+| NET-001 | SSH or RDP open to `0.0.0.0/0` or `::/0` | high | 5.3, 5.4 |
+| NET-002 | Every port open to the internet | critical | none |
+| NET-003 | A high-risk port (Security Hub EC2.19's list) open to the internet | high | none |
+| CT-001 | No multi-region trail that is logging | high | 3.1 |
+| CT-002 | A trail without log file validation | medium | 3.2 |
 
-The CIS control numbers get checked against the benchmark on the day each rule is written, not copied from memory.
+A finding that depends on a condition, a policy variable or a setting the collector couldn't read is marked "needs review" rather than dropped.
+
+The CIS numbers were checked against the AWS Security Hub control pages on the day each rule was written (19 and 20 December 2026), not copied from memory.
 
 ## Decisions
 
