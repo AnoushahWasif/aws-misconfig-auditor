@@ -5,7 +5,6 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 from auditor import __version__
@@ -97,11 +96,3 @@ def to_json(report: Report) -> str:
         "files_not_loaded": [{"file": gap.file, "reason": gap.reason} for gap in report.gaps],
     }
     return json.dumps(data, indent=2) + "\n"
-
-
-def write(report: Report, out: Path) -> list[Path]:
-    """Write every report format into out, creating it if needed. Returns the files written."""
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / "report.json"
-    path.write_text(to_json(report), encoding="utf-8", newline="\n")
-    return [path]

@@ -17,7 +17,8 @@ from auditor.collector import (
 )
 from auditor.findings import run_checks
 from auditor.loader import ExportError, load_export
-from auditor.report import SCOPE_NOTE, build, write
+from auditor.output import write
+from auditor.report import SCOPE_NOTE, build
 from auditor.rules import ALL_CHECKS
 
 app = typer.Typer(
