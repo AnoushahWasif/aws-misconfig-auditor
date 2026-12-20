@@ -46,7 +46,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "evaluation"]
 
 # No type information ships with these. Calls into them are checked by the moto tests instead.
 [[tool.mypy.overrides]]
@@ -55,6 +55,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.uv]
 # Nothing published in the last week is resolved: hijacked releases are usually caught and
