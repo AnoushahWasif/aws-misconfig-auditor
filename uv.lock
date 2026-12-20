@@ -8,7 +8,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-12T09:11:46.3047081Z"
+exclude-newer = "2026-12-13T12:46:47.4055135Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -106,6 +106,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "hypothesis" },
+    { name = "markdown-it-py" },
     { name = "moto", extra = ["s3"] },
     { name = "mypy" },
     { name = "pytest" },
@@ -122,6 +123,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "hypothesis", specifier = ">=6.173.2" },
+    { name = "markdown-it-py", specifier = ">=4.3.0" },
     { name = "moto", extras = ["cloudtrail", "ec2", "iam", "s3", "s3control", "sts"], specifier = ">=5.2.7" },
     { name = "mypy", specifier = ">=2.4.1" },
     { name = "pytest", specifier = ">=9.2.0" },

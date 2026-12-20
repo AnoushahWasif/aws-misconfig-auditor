@@ -152,7 +152,7 @@ def scan(
     ],
     report: Annotated[
         Path | None,
-        typer.Option(help="Folder to write report.json into. Created if missing."),
+        typer.Option(help="Folder to write report.json and report.md into. Created if missing."),
     ] = None,
 ) -> None:
     """Check an export folder for risky settings."""
