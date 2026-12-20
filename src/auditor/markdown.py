@@ -10,6 +10,7 @@ import string
 from datetime import UTC, datetime
 
 from auditor import __version__
+from auditor.explainer import Explanation
 from auditor.findings import Finding, Rule
 from auditor.report import SCOPE_NOTE, Report
 
@@ -47,15 +48,18 @@ def _time(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
 
-def _by_rule(findings: list[Finding]) -> list[tuple[Rule, list[Finding]]]:
+def _by_rule(
+    findings: list[Finding], explanations: list[Explanation] | None
+) -> list[tuple[Rule, list[tuple[Finding, Explanation | None]]]]:
     """Group findings under their rule, keeping the order of each rule's most severe finding."""
-    groups: dict[str, tuple[Rule, list[Finding]]] = {}
-    for finding in findings:
-        groups.setdefault(finding.rule.id, (finding.rule, []))[1].append(finding)
+    groups: dict[str, tuple[Rule, list[tuple[Finding, Explanation | None]]]] = {}
+    for i, finding in enumerate(findings):
+        explanation = explanations[i] if explanations else None
+        groups.setdefault(finding.rule.id, (finding.rule, []))[1].append((finding, explanation))
     return list(groups.values())
 
 
-def _finding(finding: Finding) -> list[str]:
+def _finding(finding: Finding, explanation: Explanation | None) -> list[str]:
     review = " " + text("Needs review.") if finding.needs_review else ""
     lines = [
         f"- **{finding.level.value.capitalize()}** {code(finding.resource)}: "
@@ -63,6 +67,29 @@ def _finding(finding: Finding) -> list[str]:
     ]
     for key, value in finding.evidence.items():
         lines.append(f"  - {text(key)}: {code(value)}")
+    if explanation is not None and explanation.source == "model":
+        lines.append(f"  - Explanation: {text(explanation.summary)} {text(explanation.impact)}")
+        for n, step in enumerate(explanation.steps, 1):
+            lines.append(f"    {n}. {text(step)}")
+    elif explanation is not None:
+        lines.append(f"  - Explanation: rule text used, {text(explanation.fallback_reason or '')}")
+    return lines
+
+
+def _explainer_lines(report: Report) -> list[str]:
+    run, explanations = report.explainer, report.explanations
+    if run is None or explanations is None:
+        return []
+    used = sum(e.source == "model" for e in explanations)
+    digest = f" \\({text(run.digest[:12])}\\)" if run.digest else ""
+    lines = [
+        f"Explanations by {text(run.model)}{digest}: {used} from the model, "
+        f"{len(explanations) - used} from rule text\\. Model text was checked for identifiers "
+        "and wording, not for correctness\\. Review a fix before applying it\\.",
+        "",
+    ]
+    if run.problem:
+        lines[0:0] = [f"The model wasn't used: {text(run.problem)}\\.", ""]
     return lines
 
 
@@ -80,6 +107,7 @@ def to_markdown(report: Report) -> str:
         "",
         f"> {text(SCOPE_NOTE)}",
         "",
+        *_explainer_lines(report),
         "## Summary",
         "",
         "| Level | Findings |",
@@ -98,7 +126,7 @@ def to_markdown(report: Report) -> str:
     ]
     if not report.findings:
         lines += ["No findings\\.", ""]
-    for rule, findings in _by_rule(report.findings):
+    for rule, findings in _by_rule(report.findings, report.explanations):
         cis = f" CIS AWS Foundations v5\\.0\\.0: {text(rule.cis)}\\." if rule.cis else ""
         lines += [
             f"### {text(rule.id)}: {text(rule.title)}",
@@ -110,8 +138,8 @@ def to_markdown(report: Report) -> str:
             f"**Fix:** {text(rule.fix)}",
             "",
         ]
-        for finding in findings:
-            lines += _finding(finding)
+        for finding, explanation in findings:
+            lines += _finding(finding, explanation)
         lines.append("")
     if report.not_checked:
         lines += ["## Rules not checked", ""]
