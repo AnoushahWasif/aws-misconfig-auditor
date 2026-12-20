@@ -74,7 +74,7 @@ flowchart LR
 | IAM-004 | Active access key not rotated in 90 days | medium | 1.13 |
 | IAM-005 | Password or access key unused for 45 days (v5.0.0 moved this from 90) | medium | 1.11 |
 | IAM-006 | User or role allowed `*` on `*` | high | none (IAM.1 isn't mapped to v5.0.0) |
-| IAM-007 | A known privilege-escalation action set on `*` (for example `iam:PassRole` with `lambda:CreateFunction`, `iam:CreatePolicyVersion`, `iam:AttachUserPolicy`) | high | none |
+| IAM-007 | A known privilege-escalation action set on `*` (for example `iam:PassRole` with `lambda:CreateFunction`, `iam:CreatePolicyVersion`, `iam:AttachUserPolicy`); not reported for a principal IAM-006 already reports | high | none |
 | IAM-008 | A policy that couldn't be evaluated | low, needs review | none |
 | IAM-009 | Role trust open to anyone, to another account without a condition, or to a web-identity provider without a condition (GitHub without `:sub`) | critical to medium | none |
 | S3-001 | Account-level Block Public Access missing or partly off | high | 2.1.4 |
@@ -82,7 +82,7 @@ flowchart LR
 | S3-003 | Bucket ACL grants AllUsers or AuthenticatedUsers, unless IgnorePublicAcls stops it | high, critical for write | none |
 | NET-001 | SSH or RDP open to `0.0.0.0/0` or `::/0` | high | 5.3, 5.4 |
 | NET-002 | Every port open to the internet | critical | none |
-| NET-003 | A high-risk port (Security Hub EC2.19's list) open to the internet | high | none |
+| NET-003 | A high-risk port (Security Hub EC2.19's list, minus 22 and 3389, which NET-001 reports) open to the internet | high | none |
 | CT-001 | No multi-region trail that is logging | high | 3.1 |
 | CT-002 | A trail without log file validation | medium | 3.2 |
 
