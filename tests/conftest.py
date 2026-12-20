@@ -2,6 +2,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from fake_ollama import FakeOllama
 from moto import mock_aws
 
 PROFILE = "audit"
@@ -51,3 +52,11 @@ def aws(no_real_aws: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> I
     monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(credentials))
     with mock_aws():
         yield
+
+
+@pytest.fixture
+def server() -> Iterator[FakeOllama]:
+    """A fake Ollama server on a random local port."""
+    fake = FakeOllama()
+    yield fake
+    fake.close()

@@ -3,11 +3,12 @@
 import json
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
 
 from auditor import __version__
+from auditor.explainer import Explanation, Run
 from auditor.findings import Check, Finding, Rule, ScanResult, Severity, Skipped
 from auditor.loader import Export, Gap
 from auditor.models import Manifest
@@ -29,6 +30,9 @@ class Report:
     not_checked: list[Skipped]
     rules: list[Rule]
     generated_at: datetime
+    # One per finding, in the same order, when the scan ran with --explain.
+    explanations: list[Explanation] | None = None
+    explainer: Run | None = None
 
     def counts(self) -> dict[Severity, int]:
         found = Counter(finding.level for finding in self.findings)
@@ -36,8 +40,15 @@ class Report:
 
 
 def build(
-    export: Export, result: ScanResult, checks: Iterable[Check], generated_at: datetime
+    export: Export,
+    result: ScanResult,
+    checks: Iterable[Check],
+    generated_at: datetime,
+    explanations: list[Explanation] | None = None,
+    explainer: Run | None = None,
 ) -> Report:
+    if explanations is not None and len(explanations) != len(result.findings):
+        raise ValueError("one explanation per finding")
     return Report(
         manifest=export.manifest,
         gaps=list(export.gaps),
@@ -45,12 +56,14 @@ def build(
         not_checked=list(result.not_checked),
         rules=[check.rule for check in checks],
         generated_at=generated_at,
+        explanations=explanations,
+        explainer=explainer,
     )
 
 
-def _finding(finding: Finding) -> dict[str, Any]:
+def _finding(finding: Finding, explanation: Explanation | None) -> dict[str, Any]:
     rule = finding.rule
-    return {
+    data = {
         "rule": rule.id,
         "title": rule.title,
         "level": finding.level.value,
@@ -62,6 +75,24 @@ def _finding(finding: Finding) -> dict[str, Any]:
         "why": rule.why,
         "fix": rule.fix,
         "cis": rule.cis,
+    }
+    if explanation is not None:
+        data["explanation"] = asdict(explanation)
+    return data
+
+
+def _explainer(report: Report) -> dict[str, Any] | None:
+    run = report.explainer
+    if run is None or report.explanations is None:
+        return None
+    used = sum(e.source == "model" for e in report.explanations)
+    return {
+        "model": run.model,
+        "digest": run.digest,
+        "limit": run.limit,
+        "problem": run.problem,
+        "from_model": used,
+        "from_rule_text": len(report.explanations) - used,
     }
 
 
@@ -89,7 +120,11 @@ def to_json(report: Report) -> str:
             "rules_not_checked": len(report.not_checked),
             "files_not_loaded": len(report.gaps),
         },
-        "findings": [_finding(finding) for finding in report.findings],
+        "explainer": _explainer(report),
+        "findings": [
+            _finding(finding, report.explanations[i] if report.explanations else None)
+            for i, finding in enumerate(report.findings)
+        ],
         "not_checked": [
             {"rule": skipped.rule.id, "reason": skipped.reason} for skipped in report.not_checked
         ],
