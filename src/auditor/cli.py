@@ -17,6 +17,7 @@ from auditor.collector import (
 )
 from auditor.findings import run_checks
 from auditor.loader import ExportError, load_export
+from auditor.report import SCOPE_NOTE, build, write
 from auditor.rules import ALL_CHECKS
 
 app = typer.Typer(
@@ -148,6 +149,10 @@ def scan(
             help="Folder written by 'auditor collect'.",
         ),
     ],
+    report: Annotated[
+        Path | None,
+        typer.Option(help="Folder to write report.json into. Created if missing."),
+    ] = None,
 ) -> None:
     """Check an export folder for risky settings."""
     try:
@@ -184,7 +189,13 @@ def scan(
         typer.echo(f"Rules not checked ({len(result.not_checked)}):")
         for skipped in result.not_checked:
             typer.echo(f"  {skipped.rule.id}: {_safe(skipped.reason)}")
-    typer.echo(
-        "Only identity policies were evaluated. SCPs and permission boundaries may block some "
-        "of what is reported here."
-    )
+    typer.echo(SCOPE_NOTE)
+
+    if report is not None:
+        built = build(export, result, ALL_CHECKS, datetime.now(UTC))
+        try:
+            written = write(built, report)
+        except OSError as e:
+            _fail(f"couldn't write the report to {report}: {e.strerror or e}")
+        for path in written:
+            typer.echo(f"Wrote {path}")
