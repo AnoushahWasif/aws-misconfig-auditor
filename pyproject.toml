@@ -17,6 +17,7 @@ auditor = "auditor.cli:app"
 [dependency-groups]
 dev = [
     "hypothesis>=6.173.2",
+    "jsonschema>=4.26.0",
     "markdown-it-py>=4.3.0",
     "moto[cloudtrail,ec2,iam,s3,s3control,sts]>=5.2.7",
     "mypy>=2.4.1",
@@ -49,7 +50,7 @@ files = ["src", "tests"]
 
 # No type information ships with these. Calls into them are checked by the moto tests instead.
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "moto.*"]
+module = ["boto3.*", "botocore.*", "jsonschema.*", "moto.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
