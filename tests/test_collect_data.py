@@ -371,8 +371,8 @@ def test_collect_then_scan(tmp_path: Path) -> None:
     assert collected.exit_code == 0, collected.output
     assert "Wrote 7 files" in collected.output
 
-    scanned = runner.invoke(app, ["scan", str(out)])
-    assert scanned.exit_code == 0
+    scanned = runner.invoke(app, ["scan", str(out), "--fail-on", "none"])
+    assert scanned.exit_code == 0, scanned.output
     assert "Every file loaded." in scanned.output
 
 

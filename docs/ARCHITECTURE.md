@@ -52,7 +52,7 @@ flowchart LR
   - it doesn't call the finding safe or a false positive.
 
   Anything that fails falls back to the rule's own text, and the report counts how many did.
-- **reports:** Markdown (escaped, so resource names can't add links or HTML), JSON, and SARIF 2.1.0. Exit code 0 when clean, 1 when there are findings at or above `--fail-on`, 2 for usage or input errors.
+- **reports:** Markdown (escaped, so resource names can't add links or HTML), JSON, and SARIF 2.1.0. Exit code 0 when clean, 1 when there are findings at or above `--fail-on`, 2 for usage or input errors. `--fail-on` defaults to `low` (any finding), counts needs-review findings at their level, and `none` turns it off. Rules that couldn't run don't change the exit code: they're listed in every report instead. `examples/aws-audit.yml` runs collect, scan and the SARIF upload in GitHub Actions.
 
 ## Data flow: one audit
 

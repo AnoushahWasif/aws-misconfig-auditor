@@ -115,7 +115,8 @@ def test_scan_writes_the_report(tmp_path: Path) -> None:
     export = write_export(tmp_path / "export")
     out = tmp_path / "out"
     result = runner.invoke(app, ["scan", str(export), "--report", str(out)])
-    assert result.exit_code == 0
+    # The sample has findings, so exit 1, and the reports are written before that.
+    assert result.exit_code == 1
     assert f"Wrote {out / 'report.json'}" in result.output
     assert len(json.loads((out / "report.json").read_text(encoding="utf-8"))["findings"]) == 3
 

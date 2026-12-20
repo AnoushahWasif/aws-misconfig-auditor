@@ -24,7 +24,7 @@ def test_no_arguments_shows_help() -> None:
 
 
 def test_scan_reports_the_account_and_no_gaps(tmp_path: Path) -> None:
-    result = runner.invoke(app, ["scan", str(write_export(tmp_path))])
+    result = runner.invoke(app, ["scan", str(write_export(tmp_path)), "--fail-on", "none"])
     assert result.exit_code == 0
     assert f"Account {ACCOUNT} (aws)" in result.output
     assert "Collected 2026-12-17 10:00 UTC" in result.output
@@ -34,7 +34,9 @@ def test_scan_reports_the_account_and_no_gaps(tmp_path: Path) -> None:
 
 def test_scan_flags_an_export_dated_in_the_future(tmp_path: Path) -> None:
     manifest = {**valid_manifest(), "collected_at": "2999-01-01T00:00:00Z"}
-    result = runner.invoke(app, ["scan", str(write_export(tmp_path, manifest=manifest))])
+    result = runner.invoke(
+        app, ["scan", str(write_export(tmp_path, manifest=manifest)), "--fail-on", "none"]
+    )
     assert result.exit_code == 0
     assert "which is in the future" in result.output
 
@@ -50,7 +52,7 @@ def test_scan_lists_the_gaps(tmp_path: Path) -> None:
     files = valid_files()
     del files["cloudtrail/trails.json"]
     files["s3/buckets.json"] = b"{broken"
-    result = runner.invoke(app, ["scan", str(write_export(tmp_path, files))])
+    result = runner.invoke(app, ["scan", str(write_export(tmp_path, files)), "--fail-on", "none"])
 
     assert result.exit_code == 0
     assert "Not checked (2):" in result.output
@@ -95,7 +97,7 @@ def test_unknown_command_is_a_usage_error() -> None:
 
 def test_scan_prints_findings_most_severe_first(tmp_path: Path) -> None:
     result = runner.invoke(app, ["scan", str(write_export(tmp_path))])
-    assert result.exit_code == 0
+    assert result.exit_code == 1
     lines = result.output.splitlines()
     start = lines.index("Findings (3):")
     assert [line.split()[:2] for line in lines[start + 1 : start + 7 : 2]] == [

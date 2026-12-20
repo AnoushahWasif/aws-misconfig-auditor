@@ -1,0 +1,79 @@
+# Weekly audit of one AWS account, with findings in the repository's Security tab.
+#
+# Copy to .github/workflows/ in a PRIVATE repository. The SARIF report names the account id,
+# users, roles, buckets and open ports, and code scanning results are not something to publish.
+#
+# Not yet run against a real account: the scan and upload steps are tested in this repo's CI,
+# the OIDC profile step is written from the AWS and GitHub docs.
+#
+# AWS side, once:
+# 1. An IAM OIDC identity provider for https://token.actions.githubusercontent.com with the
+#    audience sts.amazonaws.com.
+# 2. A role, auditor-readonly, with the AWS managed SecurityAudit policy and this trust policy.
+#    The `sub` condition matters: without it any repository on GitHub can assume the role
+#    (the auditor reports that as IAM-009).
+#      {
+#        "Effect": "Allow",
+#        "Principal": {"Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"},
+#        "Action": "sts:AssumeRoleWithWebIdentity",
+#        "Condition": {"StringEquals": {
+#          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+#          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:ref:refs/heads/main"
+#        }}
+#      }
+
+name: AWS audit
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write # a GitHub OIDC token to exchange for the read-only role
+      security-events: write # upload report.sarif
+    env:
+      AUDIT_ACCOUNT: "111122223333"
+      AUDIT_ROLE_ARN: arn:aws:iam::111122223333:role/auditor-readonly
+    steps:
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Pin a release tag's commit SHA here, as with the actions above.
+      - name: Install the auditor
+        run: uv tool install "git+https://github.com/AnoushahWasif/aws-misconfig-auditor@v0.1.0"
+
+      # `auditor collect` only works with a named profile. This one assumes the role with the
+      # job's OIDC token, so no access keys are stored in GitHub.
+      - name: AWS profile from the OIDC token
+        run: |
+          token_file="$RUNNER_TEMP/aws-web-identity-token"
+          curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value > "$token_file"
+          mkdir -p ~/.aws
+          {
+            echo "[profile audit]"
+            echo "role_arn = $AUDIT_ROLE_ARN"
+            echo "web_identity_token_file = $token_file"
+            echo "region = us-east-1"
+          } > ~/.aws/config
+
+      - name: Collect
+        run: auditor collect --profile audit --expect-account "$AUDIT_ACCOUNT" --out export
+
+      # Exit code 1 when a finding is at --fail-on or above, 2 for a bad export. The upload
+      # below still runs, so a failed audit shows what failed it.
+      - name: Scan
+        run: auditor scan export --report report --fail-on high
+
+      - name: Upload to code scanning
+        if: always() && hashFiles('report/report.sarif') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: report/report.sarif
+          category: aws-audit

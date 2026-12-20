@@ -1,6 +1,7 @@
 import re
 import sys
 from datetime import UTC, datetime
+from enum import Enum
 from pathlib import Path
 from typing import Annotated, NoReturn
 
@@ -15,7 +16,7 @@ from auditor.collector import (
     read_only_session,
     whoami,
 )
-from auditor.findings import run_checks
+from auditor.findings import Finding, Severity, run_checks
 from auditor.loader import ExportError, load_export
 from auditor.output import write
 from auditor.report import SCOPE_NOTE, build
@@ -138,6 +139,21 @@ def _age(collected_at: datetime) -> str:
     return f"{days} day ago" if days == 1 else f"{days} days ago"
 
 
+class FailOn(Enum):
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    NONE = "none"
+
+
+def _failing(findings: list[Finding], fail_on: FailOn) -> list[Finding]:
+    if fail_on is FailOn.NONE:
+        return []
+    threshold = Severity(fail_on.value).rank
+    return [finding for finding in findings if finding.level.rank <= threshold]
+
+
 @app.command()
 def scan(
     export_dir: Annotated[
@@ -156,6 +172,13 @@ def scan(
             help="Folder to write report.json, report.md and report.sarif into. Created if missing."
         ),
     ] = None,
+    fail_on: Annotated[
+        FailOn,
+        typer.Option(
+            help="Exit with 1 if any finding is at this level or above, needs-review ones "
+            "included. 'none' always exits 0 once the scan has run."
+        ),
+    ] = FailOn.LOW,
 ) -> None:
     """Check an export folder for risky settings."""
     try:
@@ -202,3 +225,8 @@ def scan(
             _fail(f"couldn't write the report to {report}: {e.strerror or e}")
         for path in written:
             typer.echo(f"Wrote {path}")
+
+    failing = _failing(result.findings, fail_on)
+    if failing:
+        typer.echo(f"{len(failing)} findings at {fail_on.value} or above, so exit code 1.")
+        raise typer.Exit(1)
