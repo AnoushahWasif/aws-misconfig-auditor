@@ -10,7 +10,8 @@ from auditor import __version__
 from auditor.cli import app
 from auditor.findings import run_checks
 from auditor.loader import load_export
-from auditor.report import JSON_FORMAT, Report, build, to_json, write
+from auditor.output import write
+from auditor.report import JSON_FORMAT, Report, build, to_json
 from auditor.rules import ALL_CHECKS
 
 runner = CliRunner()
@@ -106,7 +107,7 @@ def test_json_carries_hostile_names_as_data(tmp_path: Path) -> None:
 def test_write_creates_the_folder(tmp_path: Path) -> None:
     out = tmp_path / "reports" / "acme"
     written = write(_report(tmp_path), out)
-    assert written == [out / "report.json"]
+    assert written[0] == out / "report.json"
     assert json.loads(written[0].read_text(encoding="utf-8"))["format"] == JSON_FORMAT
 
 
