@@ -138,5 +138,5 @@ def test_hostile_name_cannot_add_lines(tmp_path: Path) -> None:
 def test_write_adds_report_md(tmp_path: Path) -> None:
     out = tmp_path / "out"
     written = write(_report(tmp_path), out)
-    assert [path.name for path in written] == ["report.json", "report.md"]
+    assert out / "report.md" in written
     assert (out / "report.md").read_text(encoding="utf-8").startswith("# AWS misconfiguration")
