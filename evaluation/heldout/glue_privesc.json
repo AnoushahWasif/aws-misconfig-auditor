@@ -1,0 +1,495 @@
+{
+  "scenario": "glue_privesc",
+  "source": {
+    "repo": "RhinoSecurityLabs/cloudgoat",
+    "commit": "8b0895b6e849f9c6cd8fa30e885bc81927b1d5cc",
+    "paths": [
+      "cloudgoat/scenarios/aws/glue_privesc/terraform/iam.tf",
+      "cloudgoat/scenarios/aws/glue_privesc/terraform/s3.tf",
+      "cloudgoat/scenarios/aws/glue_privesc/terraform/security_groups.tf",
+      "cloudgoat/scenarios/aws/glue_privesc/terraform/vpc.tf",
+      "cloudgoat/scenarios/aws/glue_privesc/terraform/variables.tf"
+    ]
+  },
+  "account_id": "444455556666",
+  "regions": [
+    "us-east-1"
+  ],
+  "files": {
+    "iam/account_summary.json": {
+      "SummaryMap": {
+        "AccountMFAEnabled": 1,
+        "AccountAccessKeysPresent": 0,
+        "Users": 2,
+        "Groups": 0,
+        "Roles": 4,
+        "Policies": 1
+      }
+    },
+    "iam/authorization_details.json": {
+      "UserDetailList": [
+        {
+          "Path": "/",
+          "UserName": "cg-run-app-cgid0001",
+          "UserId": "AIDA3E6695B20D41E05C0",
+          "Arn": "arn:aws:iam::444455556666:user/cg-run-app-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [],
+          "GroupList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "s3_put_policy",
+              "PolicyArn": "arn:aws:iam::444455556666:policy/s3_put_policy"
+            },
+            {
+              "PolicyName": "AmazonRDSFullAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AmazonRDSFullAccess"
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "UserName": "cg-glue-admin-cgid0001",
+          "UserId": "AIDAD36958204678B9FBE",
+          "Arn": "arn:aws:iam::444455556666:user/cg-glue-admin-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [
+            {
+              "PolicyName": "glue_management_policy",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "IAMGlueManagement",
+                    "Effect": "Allow",
+                    "Action": [
+                      "glue:CreateJob",
+                      "glue:CreateTrigger",
+                      "glue:StartJobRun",
+                      "glue:UpdateJob",
+                      "iam:PassRole",
+                      "iam:Get*",
+                      "iam:List*"
+                    ],
+                    "Resource": "*"
+                  },
+                  {
+                    "Sid": "ListBucket",
+                    "Effect": "Allow",
+                    "Action": "s3:ListBucket",
+                    "Resource": "arn:aws:s3:::cg-web-cgid0001"
+                  }
+                ]
+              }
+            }
+          ],
+          "GroupList": [],
+          "AttachedManagedPolicies": [],
+          "Tags": []
+        }
+      ],
+      "GroupDetailList": [],
+      "RoleDetailList": [
+        {
+          "Path": "/",
+          "RoleName": "glue_ETL_role",
+          "RoleId": "AROA88FF2D7417A198C11",
+          "Arn": "arn:aws:iam::444455556666:role/glue_ETL_role",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": [
+                    "rds.amazonaws.com",
+                    "glue.amazonaws.com"
+                  ]
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "AmazonRDSFullAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AmazonRDSFullAccess"
+            },
+            {
+              "PolicyName": "AmazonS3FullAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AmazonS3FullAccess"
+            },
+            {
+              "PolicyName": "AWSGlueConsoleFullAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AWSGlueConsoleFullAccess"
+            },
+            {
+              "PolicyName": "AWSGlueServiceRole",
+              "PolicyArn": "arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole"
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "RoleName": "ssm_parameter_role",
+          "RoleId": "AROAB002E079CF436B677",
+          "Arn": "arn:aws:iam::444455556666:role/ssm_parameter_role",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "glue.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "AmazonS3FullAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AmazonS3FullAccess"
+            },
+            {
+              "PolicyName": "AmazonSSMFullAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AmazonSSMFullAccess"
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "RoleName": "s3_to_gluecatalog_lambda_role",
+          "RoleId": "AROAE33C66B303AC32A9F",
+          "Arn": "arn:aws:iam::444455556666:role/s3_to_gluecatalog_lambda_role",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "lambda.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "AmazonS3FullAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AmazonS3FullAccess"
+            },
+            {
+              "PolicyName": "AWSGlueConsoleFullAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AWSGlueConsoleFullAccess"
+            },
+            {
+              "PolicyName": "AWSLambdaBasicExecutionRole",
+              "PolicyArn": "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "RoleName": "cg-Glue_Privesc-ec2-profile",
+          "RoleId": "AROAFA77EBF637E587720",
+          "Arn": "arn:aws:iam::444455556666:role/cg-Glue_Privesc-ec2-profile",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "ec2.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "AmazonSSMManagedInstanceCore",
+              "PolicyArn": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+            }
+          ],
+          "Tags": []
+        }
+      ],
+      "Policies": [
+        {
+          "PolicyName": "s3_put_policy",
+          "PolicyId": "ANPAB741B4DDB8EFA306A",
+          "Arn": "arn:aws:iam::444455556666:policy/s3_put_policy",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowS3Put",
+                    "Effect": "Allow",
+                    "Action": [
+                      "s3:PutObject",
+                      "s3:PutBucketPolicy"
+                    ],
+                    "Resource": "arn:aws:s3:::cg-web-cgid0001"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        }
+      ]
+    },
+    "iam/credential_report.csv": "user,arn,user_creation_time,password_enabled,password_last_used,password_last_changed,password_next_rotation,mfa_active,access_key_1_active,access_key_1_last_rotated,access_key_1_last_used_date,access_key_1_last_used_region,access_key_1_last_used_service,access_key_2_active,access_key_2_last_rotated,access_key_2_last_used_date,access_key_2_last_used_region,access_key_2_last_used_service,cert_1_active,cert_1_last_rotated,cert_2_active,cert_2_last_rotated\r\n<root_account>,arn:aws:iam::444455556666:root,2020-01-01T00:00:00+00:00,not_supported,2026-12-01T08:00:00+00:00,not_supported,not_supported,true,false,N/A,N/A,N/A,N/A,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\ncg-run-app-cgid0001,arn:aws:iam::444455556666:user/cg-run-app-cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\ncg-glue-admin-cgid0001,arn:aws:iam::444455556666:user/cg-glue-admin-cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\n",
+    "s3/account_public_access_block.json": {
+      "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      }
+    },
+    "s3/buckets.json": {
+      "Buckets": [
+        {
+          "Name": "cg-data-cgid0001",
+          "Region": "us-east-1",
+          "Policy": null,
+          "Acl": {
+            "Owner": {
+              "ID": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"
+            },
+            "Grants": [
+              {
+                "Grantee": {
+                  "Type": "CanonicalUser",
+                  "ID": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"
+                },
+                "Permission": "FULL_CONTROL"
+              }
+            ]
+          },
+          "PublicAccessBlock": {
+            "BlockPublicAcls": true,
+            "IgnorePublicAcls": true,
+            "BlockPublicPolicy": true,
+            "RestrictPublicBuckets": true
+          }
+        },
+        {
+          "Name": "cg-web-cgid0001",
+          "Region": "us-east-1",
+          "Policy": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "s3:PutObject",
+                "Effect": "Allow",
+                "Resource": "arn:aws:s3:::cg-web-cgid0001/*",
+                "Principal": "*"
+              }
+            ]
+          },
+          "Acl": {
+            "Owner": {
+              "ID": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"
+            },
+            "Grants": [
+              {
+                "Grantee": {
+                  "Type": "CanonicalUser",
+                  "ID": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"
+                },
+                "Permission": "FULL_CONTROL"
+              }
+            ]
+          },
+          "PublicAccessBlock": {
+            "BlockPublicAcls": true,
+            "IgnorePublicAcls": true,
+            "BlockPublicPolicy": false,
+            "RestrictPublicBuckets": true
+          }
+        }
+      ]
+    },
+    "cloudtrail/trails.json": {
+      "Trails": [
+        {
+          "Name": "main-trail",
+          "TrailARN": "arn:aws:cloudtrail:us-east-1:444455556666:trail/main-trail",
+          "HomeRegion": "us-east-1",
+          "IsMultiRegionTrail": true,
+          "LogFileValidationEnabled": true,
+          "S3BucketName": "cloudtrail-logs-444455556666",
+          "IsLogging": true
+        }
+      ]
+    },
+    "ec2/us-east-1/security_groups.json": {
+      "SecurityGroups": [
+        {
+          "GroupId": "sg-0a1b2c3d4e5f60002",
+          "GroupName": "cg-rds-glue-cgid0001",
+          "Description": "CloudGoat cgid0001 Security Group for EC2 Instance over HTTP",
+          "VpcId": "vpc-0a1b2c3d4e5f60002",
+          "OwnerId": "444455556666",
+          "IpPermissions": [
+            {
+              "IpProtocol": "-1",
+              "IpRanges": [
+                {
+                  "CidrIp": "203.0.113.10/32"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            }
+          ],
+          "IpPermissionsEgress": [
+            {
+              "IpProtocol": "-1",
+              "IpRanges": [
+                {
+                  "CidrIp": "0.0.0.0/0"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "GroupId": "sg-0a1b2c3d4e5f60003",
+          "GroupName": "cg-ec2-cgid0001",
+          "Description": "CloudGoat cgid0001 Security Group for EC2 Instance over HTTP",
+          "VpcId": "vpc-0a1b2c3d4e5f60002",
+          "OwnerId": "444455556666",
+          "IpPermissions": [
+            {
+              "IpProtocol": "tcp",
+              "FromPort": 22,
+              "ToPort": 22,
+              "IpRanges": [
+                {
+                  "CidrIp": "203.0.113.10/32"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            },
+            {
+              "IpProtocol": "tcp",
+              "FromPort": 5000,
+              "ToPort": 5000,
+              "IpRanges": [
+                {
+                  "CidrIp": "203.0.113.10/32"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            }
+          ],
+          "IpPermissionsEgress": [
+            {
+              "IpProtocol": "-1",
+              "IpRanges": [
+                {
+                  "CidrIp": "0.0.0.0/0"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "GroupId": "sg-0a1b2c3d4e5f60004",
+          "GroupName": "cg-rds-psql-cgid0001",
+          "Description": "CloudGoat cgid0001 Security Group for PostgreSQL RDS Instance",
+          "VpcId": "vpc-0a1b2c3d4e5f60002",
+          "OwnerId": "444455556666",
+          "IpPermissions": [
+            {
+              "IpProtocol": "tcp",
+              "FromPort": 5432,
+              "ToPort": 5432,
+              "IpRanges": [
+                {
+                  "CidrIp": "10.10.0.0/16"
+                },
+                {
+                  "CidrIp": "203.0.113.10/32"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            }
+          ],
+          "IpPermissionsEgress": [
+            {
+              "IpProtocol": "-1",
+              "IpRanges": [
+                {
+                  "CidrIp": "0.0.0.0/0"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            }
+          ],
+          "Tags": []
+        }
+      ]
+    }
+  },
+  "labels": [
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:user/cg-glue-admin-cgid0001",
+      "because": "Allows iam:PassRole with glue:CreateJob and glue:StartJobRun on * (the PassRole + Glue job set): a job runs code as any role that trusts Glue, such as glue_ETL_role.",
+      "source": "iam.tf:55",
+      "uncertain": true,
+      "uncertain_reason": "The named Glue set is glue:CreateDevEndpoint; glue:CreateJob + StartJobRun (or CreateTrigger) is the newer, equivalent path."
+    }
+  ],
+  "not_represented": [
+    "Environment assumptions, not from the Terraform (same in every file): account-level S3 Block Public Access all four on; root has MFA and no access keys; AccountMFAEnabled 1; IAM users created 2026-12-10, access keys rotated 2026-12-10 and last used 2026-12-16; var.cg_whitelist modelled as 203.0.113.10/32; ${var.cgid} as cgid0001; account 444455556666, us-east-1. Default VPC security groups are not modelled.",
+    "The scenario defines no CloudTrail: one multi-region trail 'main-trail' that is logging with log file validation on is assumed (its log bucket is not in s3/buckets.json).",
+    "AWS managed policies (AmazonRDSFullAccess, AmazonS3FullAccess, AWSGlueConsoleFullAccess, AWSGlueServiceRole, AmazonSSMFullAccess, AWSLambdaBasicExecutionRole, AmazonSSMManagedInstanceCore) are attached by ARN; their documents are not in Policies (not known exactly).",
+    "cg-web bucket policy allows Principal * s3:PutObject, but the bucket's RestrictPublicBuckets (and the account-level one) stop it, so no S3-002.",
+    "cg-data bucket has ObjectOwnership ObjectWriter with ACL 'private': only the owner grant.",
+    "Glue job, Lambda, RDS, EC2 instance, SSM parameter, S3 objects."
+  ]
+}

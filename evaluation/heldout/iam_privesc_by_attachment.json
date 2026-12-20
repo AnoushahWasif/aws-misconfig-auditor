@@ -1,0 +1,329 @@
+{
+  "scenario": "iam_privesc_by_attachment",
+  "source": {
+    "repo": "RhinoSecurityLabs/cloudgoat",
+    "commit": "8b0895b6e849f9c6cd8fa30e885bc81927b1d5cc",
+    "paths": [
+      "cloudgoat/scenarios/aws/iam_privesc_by_attachment/terraform/iam.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_attachment/terraform/iam_meek.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_attachment/terraform/iam_mighty.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_attachment/terraform/ec2.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_attachment/terraform/variables.tf"
+    ]
+  },
+  "account_id": "444455556666",
+  "regions": [
+    "us-east-1"
+  ],
+  "files": {
+    "iam/account_summary.json": {
+      "SummaryMap": {
+        "AccountMFAEnabled": 1,
+        "AccountAccessKeysPresent": 0,
+        "Users": 1,
+        "Groups": 0,
+        "Roles": 2,
+        "Policies": 3
+      }
+    },
+    "iam/authorization_details.json": {
+      "UserDetailList": [
+        {
+          "Path": "/",
+          "UserName": "kerrigan",
+          "UserId": "AIDAB64D0EDC186312256",
+          "Arn": "arn:aws:iam::444455556666:user/kerrigan",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [],
+          "GroupList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "cg-kerrigan-policy",
+              "PolicyArn": "arn:aws:iam::444455556666:policy/cg-kerrigan-policy"
+            }
+          ],
+          "Tags": []
+        }
+      ],
+      "GroupDetailList": [],
+      "RoleDetailList": [
+        {
+          "Path": "/",
+          "RoleName": "cg-ec2-meek-role-cgid0001",
+          "RoleId": "AROA07E4C667036E2C47D",
+          "Arn": "arn:aws:iam::444455556666:role/cg-ec2-meek-role-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "ec2.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "cg-ec2-meek-policy",
+              "PolicyArn": "arn:aws:iam::444455556666:policy/cg-ec2-meek-policy"
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "RoleName": "cg-ec2-mighty-role-cgid0001",
+          "RoleId": "AROA59A479D3D1580E43D",
+          "Arn": "arn:aws:iam::444455556666:role/cg-ec2-mighty-role-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "ec2.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "cg-ec2-mighty-policy",
+              "PolicyArn": "arn:aws:iam::444455556666:policy/cg-ec2-mighty-policy"
+            }
+          ],
+          "Tags": []
+        }
+      ],
+      "Policies": [
+        {
+          "PolicyName": "cg-kerrigan-policy",
+          "PolicyId": "ANPAE9878EE1159633988",
+          "Arn": "arn:aws:iam::444455556666:policy/cg-kerrigan-policy",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": [
+                      "iam:AddRoleToInstanceProfile",
+                      "iam:ListInstanceProfiles",
+                      "iam:ListRoles",
+                      "iam:PassRole",
+                      "iam:RemoveRoleFromInstanceProfile"
+                    ],
+                    "Resource": "*"
+                  },
+                  {
+                    "Action": [
+                      "ec2:AssociateIamInstanceProfile",
+                      "ec2:CreateKeyPair",
+                      "ec2:DescribeIamInstanceProfileAssociations",
+                      "ec2:DescribeInstances",
+                      "ec2:DescribeSecurityGroups",
+                      "ec2:DescribeSubnets",
+                      "ec2:DescribeVpcs",
+                      "ec2:RunInstances"
+                    ],
+                    "Effect": "Allow",
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        },
+        {
+          "PolicyName": "cg-ec2-meek-policy",
+          "PolicyId": "ANPAC7379335DD6EAE9B3",
+          "Arn": "arn:aws:iam::444455556666:policy/cg-ec2-meek-policy",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Action": "*",
+                    "Effect": "Deny",
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        },
+        {
+          "PolicyName": "cg-ec2-mighty-policy",
+          "PolicyId": "ANPA70F43AF33F6996B04",
+          "Arn": "arn:aws:iam::444455556666:policy/cg-ec2-mighty-policy",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Action": "*",
+                    "Effect": "Allow",
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        }
+      ]
+    },
+    "iam/credential_report.csv": "user,arn,user_creation_time,password_enabled,password_last_used,password_last_changed,password_next_rotation,mfa_active,access_key_1_active,access_key_1_last_rotated,access_key_1_last_used_date,access_key_1_last_used_region,access_key_1_last_used_service,access_key_2_active,access_key_2_last_rotated,access_key_2_last_used_date,access_key_2_last_used_region,access_key_2_last_used_service,cert_1_active,cert_1_last_rotated,cert_2_active,cert_2_last_rotated\r\n<root_account>,arn:aws:iam::444455556666:root,2020-01-01T00:00:00+00:00,not_supported,2026-12-01T08:00:00+00:00,not_supported,not_supported,true,false,N/A,N/A,N/A,N/A,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\nkerrigan,arn:aws:iam::444455556666:user/kerrigan,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\n",
+    "s3/account_public_access_block.json": {
+      "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      }
+    },
+    "s3/buckets.json": {
+      "Buckets": []
+    },
+    "cloudtrail/trails.json": {
+      "Trails": [
+        {
+          "Name": "main-trail",
+          "TrailARN": "arn:aws:cloudtrail:us-east-1:444455556666:trail/main-trail",
+          "HomeRegion": "us-east-1",
+          "IsMultiRegionTrail": true,
+          "LogFileValidationEnabled": true,
+          "S3BucketName": "cloudtrail-logs-444455556666",
+          "IsLogging": true
+        }
+      ]
+    },
+    "ec2/us-east-1/security_groups.json": {
+      "SecurityGroups": [
+        {
+          "GroupId": "sg-0a1b2c3d4e5f60001",
+          "GroupName": "cg-ec2-ssh-cgid0001",
+          "Description": "CloudGoat cgid0001 Security Group for EC2 Instance",
+          "VpcId": "vpc-0a1b2c3d4e5f60001",
+          "OwnerId": "444455556666",
+          "IpPermissions": [
+            {
+              "IpProtocol": "tcp",
+              "FromPort": 22,
+              "ToPort": 22,
+              "IpRanges": [
+                {
+                  "CidrIp": "203.0.113.10/32"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            },
+            {
+              "IpProtocol": "tcp",
+              "FromPort": 80,
+              "ToPort": 80,
+              "IpRanges": [
+                {
+                  "CidrIp": "203.0.113.10/32"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            },
+            {
+              "IpProtocol": "tcp",
+              "FromPort": 443,
+              "ToPort": 443,
+              "IpRanges": [
+                {
+                  "CidrIp": "203.0.113.10/32"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            }
+          ],
+          "IpPermissionsEgress": [
+            {
+              "IpProtocol": "-1",
+              "IpRanges": [
+                {
+                  "CidrIp": "0.0.0.0/0"
+                }
+              ],
+              "Ipv6Ranges": [],
+              "PrefixListIds": [],
+              "UserIdGroupPairs": []
+            }
+          ],
+          "Tags": []
+        }
+      ]
+    }
+  },
+  "labels": [
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:user/kerrigan",
+      "because": "Allows iam:PassRole and ec2:RunInstances on * (the PassRole + EC2 set), so kerrigan can start an instance with any role that trusts EC2, such as the mighty role.",
+      "source": "iam.tf:23"
+    },
+    {
+      "rule": "IAM-006",
+      "resource": "arn:aws:iam::444455556666:role/cg-ec2-mighty-role-cgid0001",
+      "because": "Attached cg-ec2-mighty-policy allows * on *.",
+      "source": "iam_mighty.tf:29"
+    },
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:role/cg-ec2-mighty-role-cgid0001",
+      "because": "Allows * on *, which includes every known escalation set (iam:CreatePolicyVersion, iam:AttachUserPolicy, iam:PassRole with lambda:CreateFunction, ...).",
+      "source": "iam_mighty.tf:29",
+      "uncertain": true,
+      "uncertain_reason": "The principal is already admin (IAM-006); a rule may reasonably report escalation sets only for principals that aren't already allowed * on *."
+    }
+  ],
+  "not_represented": [
+    "Environment assumptions, not from the Terraform (same in every file): account-level S3 Block Public Access all four on; root has MFA and no access keys; AccountMFAEnabled 1; IAM users created 2026-12-10, access keys rotated 2026-12-10 and last used 2026-12-16; var.cg_whitelist modelled as 203.0.113.10/32; ${var.cgid} as cgid0001; account 444455556666, us-east-1. Default VPC security groups are not modelled.",
+    "The scenario defines no CloudTrail: one multi-region trail 'main-trail' that is logging with log file validation on is assumed (its log bucket is not in s3/buckets.json).",
+    "variables.tf defaults cg_whitelist to 0.0.0.0/0, but CloudGoat sets it to the player's IP; modelled as 203.0.113.10/32 like every other scenario, so the SSH rule is not a NET finding here.",
+    "EC2 instance, instance profiles (meek profile attached to the instance), key pair."
+  ]
+}

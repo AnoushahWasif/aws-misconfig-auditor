@@ -1,0 +1,236 @@
+{
+  "scenario": "iam_privesc_by_ec2",
+  "source": {
+    "repo": "RhinoSecurityLabs/cloudgoat",
+    "commit": "8b0895b6e849f9c6cd8fa30e885bc81927b1d5cc",
+    "paths": [
+      "cloudgoat/scenarios/aws/iam_privesc_by_ec2/terraform/iam.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_ec2/terraform/ec2.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_ec2/terraform/vpc.tf"
+    ]
+  },
+  "account_id": "444455556666",
+  "regions": [
+    "us-east-1"
+  ],
+  "files": {
+    "iam/account_summary.json": {
+      "SummaryMap": {
+        "AccountMFAEnabled": 1,
+        "AccountAccessKeysPresent": 0,
+        "Users": 1,
+        "Groups": 0,
+        "Roles": 2,
+        "Policies": 0
+      }
+    },
+    "iam/authorization_details.json": {
+      "UserDetailList": [
+        {
+          "Path": "/",
+          "UserName": "cg_dev_user_cgid0001",
+          "UserId": "AIDAD7D3D0BEE0C867AAF",
+          "Arn": "arn:aws:iam::444455556666:user/cg_dev_user_cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [
+            {
+              "PolicyName": "cg_dev_ec2_permissions_cgid0001",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Action": [
+                      "ec2:AllocateAddress",
+                      "ec2:DeleteTags",
+                      "ec2:AssociateRouteTable",
+                      "ec2:AttachNetworkInterface",
+                      "ec2:CreateSecurityGroup"
+                    ],
+                    "Effect": "Allow",
+                    "Resource": "*"
+                  }
+                ]
+              }
+            },
+            {
+              "PolicyName": "cg_dev_ec2_mgmt_assume_cgid0001",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Action": "sts:AssumeRole",
+                    "Effect": "Allow",
+                    "Resource": "arn:aws:iam::444455556666:role/cg_ec2_management_role_cgid0001"
+                  }
+                ]
+              }
+            }
+          ],
+          "GroupList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "ReadOnlyAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/ReadOnlyAccess"
+            }
+          ],
+          "Tags": []
+        }
+      ],
+      "GroupDetailList": [],
+      "RoleDetailList": [
+        {
+          "Path": "/",
+          "RoleName": "cg_ec2_role_cgid0001",
+          "RoleId": "AROA5E6AB2188D6C26983",
+          "Arn": "arn:aws:iam::444455556666:role/cg_ec2_role_cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "ec2.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "AdministratorAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "RoleName": "cg_ec2_management_role_cgid0001",
+          "RoleId": "AROA4BB8EC0A654F449F2",
+          "Arn": "arn:aws:iam::444455556666:role/cg_ec2_management_role_cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "AWS": "arn:aws:iam::444455556666:user/cg_dev_user_cgid0001"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [
+            {
+              "PolicyName": "cg_ec2_management_role_cgid0001",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Action": [
+                      "ec2:StartInstances",
+                      "ec2:StopInstances",
+                      "ec2:ModifyInstanceAttribute"
+                    ],
+                    "Effect": "Allow",
+                    "Resource": "*",
+                    "Condition": {
+                      "StringNotEquals": {
+                        "aws:ResourceTag/Name": "cg_admin_ec2_cgid0001"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "AttachedManagedPolicies": [],
+          "Tags": []
+        }
+      ],
+      "Policies": [
+        {
+          "PolicyName": "AdministratorAccess",
+          "PolicyId": "ANPABD08088C959D0EA3E",
+          "Arn": "arn:aws:iam::aws:policy/AdministratorAccess",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "*",
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        }
+      ]
+    },
+    "iam/credential_report.csv": "user,arn,user_creation_time,password_enabled,password_last_used,password_last_changed,password_next_rotation,mfa_active,access_key_1_active,access_key_1_last_rotated,access_key_1_last_used_date,access_key_1_last_used_region,access_key_1_last_used_service,access_key_2_active,access_key_2_last_rotated,access_key_2_last_used_date,access_key_2_last_used_region,access_key_2_last_used_service,cert_1_active,cert_1_last_rotated,cert_2_active,cert_2_last_rotated\r\n<root_account>,arn:aws:iam::444455556666:root,2020-01-01T00:00:00+00:00,not_supported,2026-12-01T08:00:00+00:00,not_supported,not_supported,true,false,N/A,N/A,N/A,N/A,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\ncg_dev_user_cgid0001,arn:aws:iam::444455556666:user/cg_dev_user_cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\n",
+    "s3/account_public_access_block.json": {
+      "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      }
+    },
+    "s3/buckets.json": {
+      "Buckets": []
+    },
+    "cloudtrail/trails.json": {
+      "Trails": [
+        {
+          "Name": "main-trail",
+          "TrailARN": "arn:aws:cloudtrail:us-east-1:444455556666:trail/main-trail",
+          "HomeRegion": "us-east-1",
+          "IsMultiRegionTrail": true,
+          "LogFileValidationEnabled": true,
+          "S3BucketName": "cloudtrail-logs-444455556666",
+          "IsLogging": true
+        }
+      ]
+    },
+    "ec2/us-east-1/security_groups.json": {
+      "SecurityGroups": []
+    }
+  },
+  "labels": [
+    {
+      "rule": "IAM-006",
+      "resource": "arn:aws:iam::444455556666:role/cg_ec2_role_cgid0001",
+      "because": "AWS managed AdministratorAccess (* on *) is attached.",
+      "source": "iam.tf:27"
+    },
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:role/cg_ec2_role_cgid0001",
+      "because": "Allows * on *, which includes every known escalation set (iam:CreatePolicyVersion, iam:AttachUserPolicy, iam:PassRole with lambda:CreateFunction, ...).",
+      "source": "iam.tf:27",
+      "uncertain": true,
+      "uncertain_reason": "The principal is already admin (IAM-006); a rule may reasonably report escalation sets only for principals that aren't already allowed * on *."
+    }
+  ],
+  "not_represented": [
+    "Environment assumptions, not from the Terraform (same in every file): account-level S3 Block Public Access all four on; root has MFA and no access keys; AccountMFAEnabled 1; IAM users created 2026-12-10, access keys rotated 2026-12-10 and last used 2026-12-16; var.cg_whitelist modelled as 203.0.113.10/32; ${var.cgid} as cgid0001; account 444455556666, us-east-1. Default VPC security groups are not modelled.",
+    "The scenario defines no CloudTrail: one multi-region trail 'main-trail' that is logging with log file validation on is assumed (its log bucket is not in s3/buckets.json).",
+    "AWS managed ReadOnlyAccess is attached to the dev user by ARN; its document is not in Policies (not known exactly).",
+    "The escalation here (management role edits user data of the admin instance via ec2:ModifyInstanceAttribute) is not one of the IAM-007 sets, so no label.",
+    "EC2 instance and instance profile. The instance uses the VPC's default security group, which is not modelled, so the security group list is empty."
+  ]
+}

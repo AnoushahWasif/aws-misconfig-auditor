@@ -1,0 +1,289 @@
+{
+  "scenario": "iam_privesc_by_key_rotation",
+  "source": {
+    "repo": "RhinoSecurityLabs/cloudgoat",
+    "commit": "8b0895b6e849f9c6cd8fa30e885bc81927b1d5cc",
+    "paths": [
+      "cloudgoat/scenarios/aws/iam_privesc_by_key_rotation/terraform/iam_admin.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_key_rotation/terraform/iam_developer.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_key_rotation/terraform/iam_manager.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_key_rotation/terraform/secrets.tf",
+      "cloudgoat/scenarios/aws/iam_privesc_by_key_rotation/terraform/data.tf"
+    ]
+  },
+  "account_id": "444455556666",
+  "regions": [
+    "us-east-1"
+  ],
+  "files": {
+    "iam/account_summary.json": {
+      "SummaryMap": {
+        "AccountMFAEnabled": 1,
+        "AccountAccessKeysPresent": 0,
+        "Users": 3,
+        "Groups": 0,
+        "Roles": 1,
+        "Policies": 1
+      }
+    },
+    "iam/authorization_details.json": {
+      "UserDetailList": [
+        {
+          "Path": "/",
+          "UserName": "admin_cgid0001",
+          "UserId": "AIDABA9A48AC965B80FCC",
+          "Arn": "arn:aws:iam::444455556666:user/admin_cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [
+            {
+              "PolicyName": "AssumeRoles",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AssumeRole",
+                    "Effect": "Allow",
+                    "Action": "sts:AssumeRole",
+                    "Resource": "arn:aws:iam::444455556666:role/cg_secretsmanager_cgid0001"
+                  }
+                ]
+              }
+            }
+          ],
+          "GroupList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "IAMReadOnlyAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/IAMReadOnlyAccess"
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "UserName": "developer_cgid0001",
+          "UserId": "AIDA31FB58C1902DE92AC",
+          "Arn": "arn:aws:iam::444455556666:user/developer_cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [
+            {
+              "PolicyName": "DeveloperViewSecrets",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "ViewSecrets",
+                    "Effect": "Allow",
+                    "Action": "secretsmanager:ListSecrets",
+                    "Resource": "*"
+                  }
+                ]
+              }
+            }
+          ],
+          "GroupList": [],
+          "AttachedManagedPolicies": [],
+          "Tags": [
+            {
+              "Key": "developer",
+              "Value": "true"
+            }
+          ]
+        },
+        {
+          "Path": "/",
+          "UserName": "manager_cgid0001",
+          "UserId": "AIDA7413DD25D82255F25",
+          "Arn": "arn:aws:iam::444455556666:user/manager_cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [
+            {
+              "PolicyName": "SelfManageAccess",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "SelfManageAccess",
+                    "Effect": "Allow",
+                    "Action": [
+                      "iam:DeactivateMFADevice",
+                      "iam:GetMFADevice",
+                      "iam:EnableMFADevice",
+                      "iam:ResyncMFADevice",
+                      "iam:DeleteAccessKey",
+                      "iam:UpdateAccessKey",
+                      "iam:CreateAccessKey"
+                    ],
+                    "Resource": [
+                      "arn:aws:iam::444455556666:user/*",
+                      "arn:aws:iam::444455556666:mfa/*"
+                    ],
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:ResourceTag/developer": "true"
+                      }
+                    }
+                  },
+                  {
+                    "Sid": "CreateMFA",
+                    "Effect": "Allow",
+                    "Action": [
+                      "iam:DeleteVirtualMFADevice",
+                      "iam:CreateVirtualMFADevice"
+                    ],
+                    "Resource": "arn:aws:iam::444455556666:mfa/*"
+                  }
+                ]
+              }
+            },
+            {
+              "PolicyName": "TagResources",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "TagResources",
+                    "Effect": "Allow",
+                    "Action": [
+                      "iam:UntagUser",
+                      "iam:UntagRole",
+                      "iam:TagRole",
+                      "iam:UntagMFADevice",
+                      "iam:UntagPolicy",
+                      "iam:TagMFADevice",
+                      "iam:TagPolicy",
+                      "iam:TagUser"
+                    ],
+                    "Resource": "*"
+                  }
+                ]
+              }
+            }
+          ],
+          "GroupList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "IAMReadOnlyAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/IAMReadOnlyAccess"
+            }
+          ],
+          "Tags": []
+        }
+      ],
+      "GroupDetailList": [],
+      "RoleDetailList": [
+        {
+          "Path": "/",
+          "RoleName": "cg_secretsmanager_cgid0001",
+          "RoleId": "AROA2211B807B2F8AC6C0",
+          "Arn": "arn:aws:iam::444455556666:role/cg_secretsmanager_cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Effect": "Allow",
+                "Principal": {
+                  "AWS": "444455556666"
+                },
+                "Condition": {
+                  "Bool": {
+                    "aws:MultiFactorAuthPresent": true
+                  }
+                }
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "cg_view_secrets_cgid0001",
+              "PolicyArn": "arn:aws:iam::444455556666:policy/cg_view_secrets_cgid0001"
+            }
+          ],
+          "Tags": []
+        }
+      ],
+      "Policies": [
+        {
+          "PolicyName": "cg_view_secrets_cgid0001",
+          "PolicyId": "ANPABA93964611AF92322",
+          "Arn": "arn:aws:iam::444455556666:policy/cg_view_secrets_cgid0001",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Action": "secretsmanager:ListSecrets",
+                    "Effect": "Allow",
+                    "Resource": "*"
+                  },
+                  {
+                    "Action": "secretsmanager:GetSecretValue",
+                    "Effect": "Allow",
+                    "Resource": "arn:aws:secretsmanager:us-east-1:444455556666:secret:cg_secret_cgid0001-AbCdEf"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        }
+      ]
+    },
+    "iam/credential_report.csv": "user,arn,user_creation_time,password_enabled,password_last_used,password_last_changed,password_next_rotation,mfa_active,access_key_1_active,access_key_1_last_rotated,access_key_1_last_used_date,access_key_1_last_used_region,access_key_1_last_used_service,access_key_2_active,access_key_2_last_rotated,access_key_2_last_used_date,access_key_2_last_used_region,access_key_2_last_used_service,cert_1_active,cert_1_last_rotated,cert_2_active,cert_2_last_rotated\r\n<root_account>,arn:aws:iam::444455556666:root,2020-01-01T00:00:00+00:00,not_supported,2026-12-01T08:00:00+00:00,not_supported,not_supported,true,false,N/A,N/A,N/A,N/A,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\nadmin_cgid0001,arn:aws:iam::444455556666:user/admin_cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,false,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,false,N/A\r\ndeveloper_cgid0001,arn:aws:iam::444455556666:user/developer_cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\nmanager_cgid0001,arn:aws:iam::444455556666:user/manager_cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\n",
+    "s3/account_public_access_block.json": {
+      "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      }
+    },
+    "s3/buckets.json": {
+      "Buckets": []
+    },
+    "cloudtrail/trails.json": {
+      "Trails": [
+        {
+          "Name": "main-trail",
+          "TrailARN": "arn:aws:cloudtrail:us-east-1:444455556666:trail/main-trail",
+          "HomeRegion": "us-east-1",
+          "IsMultiRegionTrail": true,
+          "LogFileValidationEnabled": true,
+          "S3BucketName": "cloudtrail-logs-444455556666",
+          "IsLogging": true
+        }
+      ]
+    },
+    "ec2/us-east-1/security_groups.json": {
+      "SecurityGroups": []
+    }
+  },
+  "labels": [
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:user/manager_cgid0001",
+      "because": "Allows iam:CreateAccessKey on arn:aws:iam::444455556666:user/* (the CreateAccessKey set) under a ResourceTag condition, and iam:TagUser on * lets manager meet that condition on any user, including admin.",
+      "source": "iam_manager.tf:32",
+      "needs_review": true
+    }
+  ],
+  "not_represented": [
+    "Environment assumptions, not from the Terraform (same in every file): account-level S3 Block Public Access all four on; root has MFA and no access keys; AccountMFAEnabled 1; IAM users created 2026-12-10, access keys rotated 2026-12-10 and last used 2026-12-16; var.cg_whitelist modelled as 203.0.113.10/32; ${var.cgid} as cgid0001; account 444455556666, us-east-1. Default VPC security groups are not modelled.",
+    "The scenario defines no CloudTrail: one multi-region trail 'main-trail' that is logging with log file validation on is assumed (its log bucket is not in s3/buckets.json).",
+    "AWS managed IAMReadOnlyAccess is attached by ARN to admin and manager, but its document is not in Policies (not known exactly).",
+    "Admin's two access keys are Inactive in the Terraform, so both are false in the credential report.",
+    "Secrets Manager secret (its ARN suffix -AbCdEf is invented). The secretsmanager role trusts the same account with an MFA condition, so no IAM-009.",
+    "No security groups or buckets in this scenario."
+  ]
+}

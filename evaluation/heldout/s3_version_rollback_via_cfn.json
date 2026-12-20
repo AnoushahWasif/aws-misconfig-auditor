@@ -1,0 +1,396 @@
+{
+  "scenario": "s3_version_rollback_via_cfn",
+  "source": {
+    "repo": "RhinoSecurityLabs/cloudgoat",
+    "commit": "8b0895b6e849f9c6cd8fa30e885bc81927b1d5cc",
+    "paths": [
+      "cloudgoat/scenarios/aws/s3_version_rollback_via_cfn/terraform/iam.tf",
+      "cloudgoat/scenarios/aws/s3_version_rollback_via_cfn/terraform/s3.tf",
+      "cloudgoat/scenarios/aws/s3_version_rollback_via_cfn/terraform/data.tf"
+    ]
+  },
+  "account_id": "444455556666",
+  "regions": [
+    "us-east-1"
+  ],
+  "files": {
+    "iam/account_summary.json": {
+      "SummaryMap": {
+        "AccountMFAEnabled": 1,
+        "AccountAccessKeysPresent": 0,
+        "Users": 1,
+        "Groups": 0,
+        "Roles": 2,
+        "Policies": 0
+      }
+    },
+    "iam/authorization_details.json": {
+      "UserDetailList": [
+        {
+          "Path": "/",
+          "UserName": "web_manager-cgid0001",
+          "UserId": "AIDA5F905A5853950375C",
+          "Arn": "arn:aws:iam::444455556666:user/web_manager-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [
+            {
+              "PolicyName": "WebManagerS3Policy-cgid0001",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "IAMReadAccess",
+                    "Effect": "Allow",
+                    "Action": [
+                      "iam:List*",
+                      "iam:Get*"
+                    ],
+                    "Resource": "*"
+                  },
+                  {
+                    "Sid": "S3ReadOnly",
+                    "Effect": "Allow",
+                    "Action": [
+                      "s3:ListBucket",
+                      "s3:GetObject",
+                      "s3:GetObjectVersion",
+                      "s3:ListBucketVersions",
+                      "s3:GetObjectRetention"
+                    ],
+                    "Resource": "arn:aws:s3:::cg-s3-version-index-*"
+                  },
+                  {
+                    "Sid": "DenyPutObjectOnBypassBucket",
+                    "Effect": "Deny",
+                    "Action": "s3:PutObject",
+                    "Resource": "arn:aws:s3:::cg-s3-version-index-*/*"
+                  }
+                ]
+              }
+            },
+            {
+              "PolicyName": "WebManagerRoleControlPolicy-cgid0001",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "CloudFormationAccess",
+                    "Effect": "Allow",
+                    "Action": [
+                      "cloudformation:CreateStack",
+                      "cloudformation:DescribeStacks",
+                      "cloudformation:DescribeStackEvents",
+                      "cloudformation:DeleteStack"
+                    ],
+                    "Resource": "arn:aws:cloudformation:us-east-1:444455556666:stack/*/*"
+                  },
+                  {
+                    "Sid": "LambdaInvokeAllow",
+                    "Effect": "Allow",
+                    "Action": "lambda:InvokeFunction",
+                    "Resource": "arn:aws:lambda:us-east-1:444455556666:function:*"
+                  },
+                  {
+                    "Sid": "AllowUseOfCFExecutionRole",
+                    "Effect": "Allow",
+                    "Action": [
+                      "iam:PassRole",
+                      "iam:GetRole"
+                    ],
+                    "Resource": "arn:aws:iam::444455556666:role/CloudFormationRole-cgid0001"
+                  },
+                  {
+                    "Sid": "AllowPassLambdaExecutionRole",
+                    "Effect": "Allow",
+                    "Action": [
+                      "iam:PassRole",
+                      "iam:GetRole"
+                    ],
+                    "Condition": {
+                      "ForAnyValue:StringEquals": {
+                        "aws:CalledVia": "cloudformation.amazonaws.com"
+                      }
+                    },
+                    "Resource": "arn:aws:iam::us-east-1:role/LambdaPutObjectRole-cgid0001"
+                  }
+                ]
+              }
+            }
+          ],
+          "GroupList": [],
+          "AttachedManagedPolicies": [],
+          "Tags": []
+        }
+      ],
+      "GroupDetailList": [],
+      "RoleDetailList": [
+        {
+          "Path": "/",
+          "RoleName": "CloudFormationRole-cgid0001",
+          "RoleId": "AROA75F68FBDF3B821220",
+          "Arn": "arn:aws:iam::444455556666:role/CloudFormationRole-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "cloudformation.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [
+            {
+              "PolicyName": "CloudFormationInlinePolicy-cgid0001",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": [
+                      "lambda:CreateFunction",
+                      "lambda:GetFunction",
+                      "lambda:DeleteFunction",
+                      "iam:PassRole"
+                    ],
+                    "Resource": "*"
+                  },
+                  {
+                    "Effect": "Allow",
+                    "Action": "iam:PassRole",
+                    "Resource": "arn:aws:iam::912894834267:role/LambdaPutObjectRole-cgid0001",
+                    "Condition": {
+                      "StringEquals": {
+                        "iam:PassedToService": "lambda.amazonaws.com"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "AttachedManagedPolicies": [],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "RoleName": "LambdaPutObjectRole-cgid0001",
+          "RoleId": "AROA0B28960204E19D9A4",
+          "Arn": "arn:aws:iam::444455556666:role/LambdaPutObjectRole-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "lambda.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [
+            {
+              "PolicyName": "LambdaPutObjectPolicy-cgid0001",
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": [
+                      "s3:PutObject"
+                    ],
+                    "Resource": "arn:aws:s3:::cg-s3-version-index-*/*"
+                  }
+                ]
+              }
+            }
+          ],
+          "AttachedManagedPolicies": [],
+          "Tags": []
+        }
+      ],
+      "Policies": []
+    },
+    "iam/credential_report.csv": "user,arn,user_creation_time,password_enabled,password_last_used,password_last_changed,password_next_rotation,mfa_active,access_key_1_active,access_key_1_last_rotated,access_key_1_last_used_date,access_key_1_last_used_region,access_key_1_last_used_service,access_key_2_active,access_key_2_last_rotated,access_key_2_last_used_date,access_key_2_last_used_region,access_key_2_last_used_service,cert_1_active,cert_1_last_rotated,cert_2_active,cert_2_last_rotated\r\n<root_account>,arn:aws:iam::444455556666:root,2020-01-01T00:00:00+00:00,not_supported,2026-12-01T08:00:00+00:00,not_supported,not_supported,true,false,N/A,N/A,N/A,N/A,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\nweb_manager-cgid0001,arn:aws:iam::444455556666:user/web_manager-cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\n",
+    "s3/account_public_access_block.json": {
+      "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      }
+    },
+    "s3/buckets.json": {
+      "Buckets": [
+        {
+          "Name": "cg-s3-version-flag-cgid0001",
+          "Region": "us-east-1",
+          "Policy": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "AllowOnlyFromReferer",
+                "Effect": "Allow",
+                "Principal": "*",
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::cg-s3-version-flag-cgid0001/flag.txt",
+                "Condition": {
+                  "StringLike": {
+                    "aws:Referer": "http://cg-s3-version-index-cgid0001.s3-website-us-east-1.amazonaws.com/*"
+                  }
+                }
+              },
+              {
+                "Sid": "DenyWithoutReferer",
+                "Effect": "Deny",
+                "Principal": "*",
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::cg-s3-version-flag-cgid0001/flag.txt",
+                "Condition": {
+                  "Null": {
+                    "aws:Referer": "true"
+                  }
+                }
+              },
+              {
+                "Sid": "DenyFromIAMUsers",
+                "Effect": "Deny",
+                "Principal": "*",
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::cg-s3-version-flag-cgid0001/flag.txt",
+                "Condition": {
+                  "StringLike": {
+                    "aws:PrincipalArn": "arn:aws:iam::*:user/*"
+                  }
+                }
+              },
+              {
+                "Sid": "DenyFromAssumedRoles",
+                "Effect": "Deny",
+                "Principal": "*",
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::cg-s3-version-flag-cgid0001/flag.txt",
+                "Condition": {
+                  "StringEquals": {
+                    "aws:PrincipalType": "AssumedRole"
+                  }
+                }
+              },
+              {
+                "Sid": "DenyFromAuthenticatedUsers",
+                "Effect": "Deny",
+                "Principal": {
+                  "AWS": "*"
+                },
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::cg-s3-version-flag-cgid0001/flag.txt",
+                "Condition": {
+                  "Bool": {
+                    "aws:PrincipalIsAWSService": "false"
+                  },
+                  "StringNotEquals": {
+                    "aws:userid": "anonymous"
+                  }
+                }
+              }
+            ]
+          },
+          "Acl": {
+            "Owner": {
+              "ID": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"
+            },
+            "Grants": [
+              {
+                "Grantee": {
+                  "Type": "CanonicalUser",
+                  "ID": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"
+                },
+                "Permission": "FULL_CONTROL"
+              }
+            ]
+          },
+          "PublicAccessBlock": {
+            "BlockPublicAcls": false,
+            "IgnorePublicAcls": false,
+            "BlockPublicPolicy": false,
+            "RestrictPublicBuckets": false
+          }
+        },
+        {
+          "Name": "cg-s3-version-index-cgid0001",
+          "Region": "us-east-1",
+          "Policy": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "PublicReadForIndex",
+                "Effect": "Allow",
+                "Principal": "*",
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::cg-s3-version-index-cgid0001/*"
+              }
+            ]
+          },
+          "Acl": {
+            "Owner": {
+              "ID": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"
+            },
+            "Grants": [
+              {
+                "Grantee": {
+                  "Type": "CanonicalUser",
+                  "ID": "79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be"
+                },
+                "Permission": "FULL_CONTROL"
+              }
+            ]
+          },
+          "PublicAccessBlock": {
+            "BlockPublicAcls": false,
+            "IgnorePublicAcls": false,
+            "BlockPublicPolicy": false,
+            "RestrictPublicBuckets": false
+          }
+        }
+      ]
+    },
+    "cloudtrail/trails.json": {
+      "Trails": [
+        {
+          "Name": "main-trail",
+          "TrailARN": "arn:aws:cloudtrail:us-east-1:444455556666:trail/main-trail",
+          "HomeRegion": "us-east-1",
+          "IsMultiRegionTrail": true,
+          "LogFileValidationEnabled": true,
+          "S3BucketName": "cloudtrail-logs-444455556666",
+          "IsLogging": true
+        }
+      ]
+    },
+    "ec2/us-east-1/security_groups.json": {
+      "SecurityGroups": []
+    }
+  },
+  "labels": [
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:user/web_manager-cgid0001",
+      "because": "Allows cloudformation:CreateStack on stack/*/* and iam:PassRole on CloudFormationRole (the PassRole + cloudformation:CreateStack set); that role can create Lambda functions and pass any role.",
+      "source": "iam.tf:58",
+      "uncertain": true,
+      "uncertain_reason": "iam:PassRole is limited to one role ARN, not *; it escalates only because that role holds more than web_manager."
+    }
+  ],
+  "not_represented": [
+    "Environment assumptions, not from the Terraform (same in every file): account-level S3 Block Public Access all four on; root has MFA and no access keys; AccountMFAEnabled 1; IAM users created 2026-12-10, access keys rotated 2026-12-10 and last used 2026-12-16; var.cg_whitelist modelled as 203.0.113.10/32; ${var.cgid} as cgid0001; account 444455556666, us-east-1. Default VPC security groups are not modelled.",
+    "The scenario defines no CloudTrail: one multi-region trail 'main-trail' that is logging with log file validation on is assumed (its log bucket is not in s3/buckets.json).",
+    "Both buckets turn bucket-level Block Public Access fully off and have Principal * GetObject policies, but the assumed account-level RestrictPublicBuckets stops them, so no S3-002 label. With account-level BPA off, S3-002 would apply to both buckets (the flag bucket's Allow has a Referer condition, so needs review).",
+    "CloudFormationRole has lambda:CreateFunction + iam:PassRole on * but no lambda:InvokeFunction, so not labelled IAM-007 on its own.",
+    "S3 versioning, object lock, website hosting, CORS and objects; ACLs are disabled (BucketOwnerEnforced default), so only the owner grant."
+  ]
+}

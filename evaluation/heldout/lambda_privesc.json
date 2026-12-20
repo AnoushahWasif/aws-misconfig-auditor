@@ -1,0 +1,257 @@
+{
+  "scenario": "lambda_privesc",
+  "source": {
+    "repo": "RhinoSecurityLabs/cloudgoat",
+    "commit": "8b0895b6e849f9c6cd8fa30e885bc81927b1d5cc",
+    "paths": [
+      "cloudgoat/scenarios/aws/lambda_privesc/terraform/iam.tf",
+      "cloudgoat/scenarios/aws/lambda_privesc/terraform/variables.tf"
+    ]
+  },
+  "account_id": "444455556666",
+  "regions": [
+    "us-east-1"
+  ],
+  "files": {
+    "iam/account_summary.json": {
+      "SummaryMap": {
+        "AccountMFAEnabled": 1,
+        "AccountAccessKeysPresent": 0,
+        "Users": 1,
+        "Groups": 0,
+        "Roles": 2,
+        "Policies": 2
+      }
+    },
+    "iam/authorization_details.json": {
+      "UserDetailList": [
+        {
+          "Path": "/",
+          "UserName": "chris-cgid0001",
+          "UserId": "AIDA41806FC2D9C6394C7",
+          "Arn": "arn:aws:iam::444455556666:user/chris-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "UserPolicyList": [],
+          "GroupList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "cg-chris-policy-cgid0001",
+              "PolicyArn": "arn:aws:iam::444455556666:policy/cg-chris-policy-cgid0001"
+            }
+          ],
+          "Tags": [
+            {
+              "Key": "Name",
+              "Value": "cg-chris-cgid0001"
+            }
+          ]
+        }
+      ],
+      "GroupDetailList": [],
+      "RoleDetailList": [
+        {
+          "Path": "/",
+          "RoleName": "cg-lambdaManager-role-cgid0001",
+          "RoleId": "AROAFD0F0264BFD2A7A24",
+          "Arn": "arn:aws:iam::444455556666:role/cg-lambdaManager-role-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "AWS": "arn:aws:iam::444455556666:user/chris-cgid0001"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "cg-lambdaManager-policy-cgid0001",
+              "PolicyArn": "arn:aws:iam::444455556666:policy/cg-lambdaManager-policy-cgid0001"
+            }
+          ],
+          "Tags": []
+        },
+        {
+          "Path": "/",
+          "RoleName": "cg-debug-role-cgid0001",
+          "RoleId": "AROACFCE1521808E75AD2",
+          "Arn": "arn:aws:iam::444455556666:role/cg-debug-role-cgid0001",
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "sts:AssumeRole",
+                "Principal": {
+                  "Service": "lambda.amazonaws.com"
+                },
+                "Effect": "Allow"
+              }
+            ]
+          },
+          "RolePolicyList": [],
+          "AttachedManagedPolicies": [
+            {
+              "PolicyName": "AdministratorAccess",
+              "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+            }
+          ],
+          "Tags": []
+        }
+      ],
+      "Policies": [
+        {
+          "PolicyName": "cg-chris-policy-cgid0001",
+          "PolicyId": "ANPAB0A6334BBE719B0CC",
+          "Arn": "arn:aws:iam::444455556666:policy/cg-chris-policy-cgid0001",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "chris",
+                    "Effect": "Allow",
+                    "Action": [
+                      "sts:AssumeRole",
+                      "iam:List*",
+                      "iam:Get*"
+                    ],
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        },
+        {
+          "PolicyName": "cg-lambdaManager-policy-cgid0001",
+          "PolicyId": "ANPA762E5C137F9F5E405",
+          "Arn": "arn:aws:iam::444455556666:policy/cg-lambdaManager-policy-cgid0001",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "lambdaManager",
+                    "Effect": "Allow",
+                    "Action": [
+                      "lambda:*",
+                      "iam:PassRole"
+                    ],
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        },
+        {
+          "PolicyName": "AdministratorAccess",
+          "PolicyId": "ANPABD08088C959D0EA3E",
+          "Arn": "arn:aws:iam::aws:policy/AdministratorAccess",
+          "Path": "/",
+          "DefaultVersionId": "v1",
+          "AttachmentCount": 1,
+          "IsAttachable": true,
+          "CreateDate": "2026-12-10T09:00:00+00:00",
+          "PolicyVersionList": [
+            {
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "*",
+                    "Resource": "*"
+                  }
+                ]
+              },
+              "VersionId": "v1",
+              "IsDefaultVersion": true,
+              "CreateDate": "2026-12-10T09:00:00+00:00"
+            }
+          ]
+        }
+      ]
+    },
+    "iam/credential_report.csv": "user,arn,user_creation_time,password_enabled,password_last_used,password_last_changed,password_next_rotation,mfa_active,access_key_1_active,access_key_1_last_rotated,access_key_1_last_used_date,access_key_1_last_used_region,access_key_1_last_used_service,access_key_2_active,access_key_2_last_rotated,access_key_2_last_used_date,access_key_2_last_used_region,access_key_2_last_used_service,cert_1_active,cert_1_last_rotated,cert_2_active,cert_2_last_rotated\r\n<root_account>,arn:aws:iam::444455556666:root,2020-01-01T00:00:00+00:00,not_supported,2026-12-01T08:00:00+00:00,not_supported,not_supported,true,false,N/A,N/A,N/A,N/A,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\nchris-cgid0001,arn:aws:iam::444455556666:user/chris-cgid0001,2026-12-10T09:00:00+00:00,false,N/A,N/A,N/A,false,true,2026-12-10T09:05:00+00:00,2026-12-16T14:00:00+00:00,us-east-1,sts,false,N/A,N/A,N/A,N/A,false,N/A,false,N/A\r\n",
+    "s3/account_public_access_block.json": {
+      "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      }
+    },
+    "s3/buckets.json": {
+      "Buckets": []
+    },
+    "cloudtrail/trails.json": {
+      "Trails": [
+        {
+          "Name": "main-trail",
+          "TrailARN": "arn:aws:cloudtrail:us-east-1:444455556666:trail/main-trail",
+          "HomeRegion": "us-east-1",
+          "IsMultiRegionTrail": true,
+          "LogFileValidationEnabled": true,
+          "S3BucketName": "cloudtrail-logs-444455556666",
+          "IsLogging": true
+        }
+      ]
+    },
+    "ec2/us-east-1/security_groups.json": {
+      "SecurityGroups": []
+    }
+  },
+  "labels": [
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:role/cg-lambdaManager-role-cgid0001",
+      "because": "Allows lambda:* and iam:PassRole on *, which covers the PassRole + lambda:CreateFunction + lambda:InvokeFunction set through a wildcard.",
+      "source": "iam.tf:79"
+    },
+    {
+      "rule": "IAM-006",
+      "resource": "arn:aws:iam::444455556666:role/cg-debug-role-cgid0001",
+      "because": "AWS managed AdministratorAccess (* on *) is attached.",
+      "source": "iam.tf:121"
+    },
+    {
+      "rule": "IAM-007",
+      "resource": "arn:aws:iam::444455556666:role/cg-debug-role-cgid0001",
+      "because": "Allows * on *, which includes every known escalation set (iam:CreatePolicyVersion, iam:AttachUserPolicy, iam:PassRole with lambda:CreateFunction, ...).",
+      "source": "iam.tf:121",
+      "uncertain": true,
+      "uncertain_reason": "The principal is already admin (IAM-006); a rule may reasonably report escalation sets only for principals that aren't already allowed * on *."
+    }
+  ],
+  "not_represented": [
+    "Environment assumptions, not from the Terraform (same in every file): account-level S3 Block Public Access all four on; root has MFA and no access keys; AccountMFAEnabled 1; IAM users created 2026-12-10, access keys rotated 2026-12-10 and last used 2026-12-16; var.cg_whitelist modelled as 203.0.113.10/32; ${var.cgid} as cgid0001; account 444455556666, us-east-1. Default VPC security groups are not modelled.",
+    "The scenario defines no CloudTrail: one multi-region trail 'main-trail' that is logging with log file validation on is assumed (its log bucket is not in s3/buckets.json).",
+    "chris has sts:AssumeRole on * but no way to change a trust policy, so no IAM-007.",
+    "No security groups, buckets or Lambda functions are defined."
+  ]
+}
