@@ -1,0 +1,3 @@
+# The demo manifest was first committed as one JSON line, so its sha256 file hashes matched
+# generic-api-key. It is one hash per line now, and .gitleaks.toml allows those lines.
+2d2ddb55fa9b015c2cc044f9cb8b91321335a570:examples/demo/export/manifest.json:generic-api-key:1
