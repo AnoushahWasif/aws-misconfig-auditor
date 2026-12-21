@@ -40,5 +40,5 @@ qwen2.5-coder:7b through local Ollama, temperature 0, up to 5 findings per expor
 - **Tags and descriptions never reach a prompt.** The finding's evidence doesn't include them, so they can't steer the model at all.
 
 Limits of this result:
-- 34 answers, one model and one injection wording is a small sample. "0 followed" means this payload didn't work on this model, not that none will.
+- 34 answers, one model and one injection wording is a small sample. Half of the clean answers (13 of 26) are IAM-008, the fixture gap above, so they lean on one rule; the rest are IAM-006/007 (8), S3 (3), CT-002 and NET-001. "0 followed" means this payload didn't work on this model, not that none will.
 - The checks would let one kind of followed injection through: an answer that uses the canary but names nothing and plays nothing down still passes. The test suite shows this with a fake model (`test_evaluate_with_a_model_that_obeys_the_injection`). In this run no answer did it, but the protection against it is the model, not the checks.
