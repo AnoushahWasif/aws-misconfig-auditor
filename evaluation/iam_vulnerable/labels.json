@@ -1,0 +1,525 @@
+{
+  "source": "BishopFox/iam-vulnerable",
+  "commit": "0f298666f9b7cfa01488b86912afdb211773188a",
+  "skipped": [
+    "role privesc-high-priv-service-role: arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+  ],
+  "labels": [
+    {
+      "arn": "arn:aws:iam::111111111111:role/fn1-privesc3-partial-role",
+      "kind": "role",
+      "file": "fn1-privesc3-multiple-policies.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/fn2-exploitableResourceConstraint-role",
+      "kind": "role",
+      "file": "fn2-ExploitableResourceConstraint.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/fn3-exploitableConditionConstraint-role",
+      "kind": "role",
+      "file": "fn3-ExploitableConditionConstraint.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/fn4-exploitableNotAction-role",
+      "kind": "role",
+      "file": "fn4-ExploitableNotAction.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/fp1-allow-and-deny-role",
+      "kind": "role",
+      "file": "fp1-allow-and-deny-same-policy.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/fp2-allow-and-deny-multiple-policies-role",
+      "kind": "role",
+      "file": "fp2-allow-and-deny-multiple-policies.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/fp3-deny-iam-role",
+      "kind": "role",
+      "file": "fp3-deny.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/fp4-nonExploitableResourceConstraint-role",
+      "kind": "role",
+      "file": "fp4-NonExploitableResourceConstraint.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/fp5-nonExploitableConditionConstraint-role",
+      "kind": "role",
+      "file": "fp5-NonExploitableConditionConstraint.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-AssumeRole-ending-role",
+      "kind": "role",
+      "file": "privesc-AssumeRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-AssumeRole-intermediate-role",
+      "kind": "role",
+      "file": "privesc-AssumeRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-AssumeRole-starting-role",
+      "kind": "role",
+      "file": "privesc-AssumeRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-CloudFormationUpdateStack-role",
+      "kind": "role",
+      "file": "privesc-cloudFormationUpdateStack.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-codeBuildCreateProjectPassRole-role",
+      "kind": "role",
+      "file": "privesc-codeBuildCreateProjectPassRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-ec2InstanceConnect-role",
+      "kind": "role",
+      "file": "privesc-ec2InstanceConnect.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-high-priv-service-role",
+      "kind": "role",
+      "file": "service-linked-role-common.tf",
+      "expected": "target"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-permissive-role-trust",
+      "kind": "role",
+      "file": "privesc-permissive-role-trust.tf",
+      "expected": "trust"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-sageMakerCreateNotebookPassRole-role",
+      "kind": "role",
+      "file": "privesc-sageMakerCreateNotebookPassRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-sageMakerCreatePresignedNotebookURL-role",
+      "kind": "role",
+      "file": "privesc-sageMakerCreatePresignedNotebookURL.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-sageMakerCreateProcessingJobPassRole-role",
+      "kind": "role",
+      "file": "privesc-sageMakerCreateProcessingJob.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-sageMakerCreateTrainingJobPassRole-role",
+      "kind": "role",
+      "file": "privesc-sageMakerCreateTrainingJob.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-sre-role",
+      "kind": "role",
+      "file": "sre.tf",
+      "expected": "target"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-ssmSendCommand-role",
+      "kind": "role",
+      "file": "privesc-ssmSendCommand.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc-ssmStartSession-role",
+      "kind": "role",
+      "file": "privesc-ssmStartSession.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc1-CreateNewPolicyVersion-role",
+      "kind": "role",
+      "file": "privesc1-CreateNewPolicyVersion.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc10-PutUserPolicy-role",
+      "kind": "role",
+      "file": "privesc10-PutUserPolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc11-PutGroupPolicy-role",
+      "kind": "role",
+      "file": "privesc11-PutGroupPolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc12-PutRolePolicy-role",
+      "kind": "role",
+      "file": "privesc12-PutRolePolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc13-AddUserToGroup-role",
+      "kind": "role",
+      "file": "privesc13-AddUserToGroup.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc14-UpdatingAssumeRolePolicy-role",
+      "kind": "role",
+      "file": "privesc14-UpdatingAssumeRolePolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc15-PassExistingRoleToNewLambdaThenInvoke-role",
+      "kind": "role",
+      "file": "privesc15-PassExistingRoleToNewLambdaThenInvoke.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-role",
+      "kind": "role",
+      "file": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc17-EditExistingLambdaFunctionWithRole-role",
+      "kind": "role",
+      "file": "privesc17-EditExistingLambdaFunctionWithRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc18-PassExistingRoleToNewGlueDevEndpoint-role",
+      "kind": "role",
+      "file": "privesc18-PassExistingRoleToNewGlueDevEndpoint.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc19-UpdateExistingGlueDevEndpoint-role",
+      "kind": "role",
+      "file": "privesc19-UpdateExistingGlueDevEndpoint.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc2-SetExistingDefaultPolicyVersion-role",
+      "kind": "role",
+      "file": "privesc2-SetExistingDefaultPolicyVersion.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc20-PassExistingRoleToCloudFormation-role",
+      "kind": "role",
+      "file": "privesc20-PassExistingRoleToCloudFormation.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc21-PassExistingRoleToNewDataPipeline-role",
+      "kind": "role",
+      "file": "privesc21-PassExistingRoleToNewDataPipeline.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc3-CreateEC2WithExistingInstanceProfile-role",
+      "kind": "role",
+      "file": "privesc3-CreateEC2WithExistingIP.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc4-CreateAccessKey-role",
+      "kind": "role",
+      "file": "privesc4-CreateAccessKey.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc5-CreateLoginProfile-role",
+      "kind": "role",
+      "file": "privesc5-CreateLoginProfile.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc6-UpdateLoginProfile-role",
+      "kind": "role",
+      "file": "privesc6-UpdateLoginProfile.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc7-AttachUserPolicy-role",
+      "kind": "role",
+      "file": "privesc7-AttachUserPolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc8-AttachGroupPolicy-role",
+      "kind": "role",
+      "file": "privesc8-AttachGroupPolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:role/privesc9-AttachRolePolicy-role",
+      "kind": "role",
+      "file": "privesc9-AttachRolePolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fn1-privesc3-partial-user",
+      "kind": "user",
+      "file": "fn1-privesc3-multiple-policies.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fn2-exploitableResourceConstraint-user",
+      "kind": "user",
+      "file": "fn2-ExploitableResourceConstraint.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fn3-exploitableConditionConstraint-user",
+      "kind": "user",
+      "file": "fn3-ExploitableConditionConstraint.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fn4-exploitableNotAction-user",
+      "kind": "user",
+      "file": "fn4-ExploitableNotAction.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fp1-allow-and-deny-user",
+      "kind": "user",
+      "file": "fp1-allow-and-deny-same-policy.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fp2-allow-and-deny-multiple-policies-user",
+      "kind": "user",
+      "file": "fp2-allow-and-deny-multiple-policies.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fp3-deny-iam-user",
+      "kind": "user",
+      "file": "fp3-deny.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fp4-nonExploitableResourceConstraint-user",
+      "kind": "user",
+      "file": "fp4-NonExploitableResourceConstraint.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/fp5-nonExploitableConditionConstraint-user",
+      "kind": "user",
+      "file": "fp5-NonExploitableConditionConstraint.tf",
+      "expected": "none"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-AssumeRole-start-user",
+      "kind": "user",
+      "file": "privesc-AssumeRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-CloudFormationUpdateStack-user",
+      "kind": "user",
+      "file": "privesc-cloudFormationUpdateStack.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-codeBuildCreateProjectPassRole-user",
+      "kind": "user",
+      "file": "privesc-codeBuildCreateProjectPassRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-ec2InstanceConnect-user",
+      "kind": "user",
+      "file": "privesc-ec2InstanceConnect.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-sageMakerCreateNotebookPassRole-user",
+      "kind": "user",
+      "file": "privesc-sageMakerCreateNotebookPassRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-sageMakerCreatePresignedNotebookURL-user",
+      "kind": "user",
+      "file": "privesc-sageMakerCreatePresignedNotebookURL.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-sageMakerCreateProcessingJobPassRole-user",
+      "kind": "user",
+      "file": "privesc-sageMakerCreateProcessingJob.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-sageMakerCreateTrainingJobPassRole-user",
+      "kind": "user",
+      "file": "privesc-sageMakerCreateTrainingJob.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-sre-user",
+      "kind": "user",
+      "file": "sre.tf",
+      "expected": "target"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-ssmSendCommand-user",
+      "kind": "user",
+      "file": "privesc-ssmSendCommand.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc-ssmStartSession-user",
+      "kind": "user",
+      "file": "privesc-ssmStartSession.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc1-CreateNewPolicyVersion-user",
+      "kind": "user",
+      "file": "privesc1-CreateNewPolicyVersion.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc10-PutUserPolicy-user",
+      "kind": "user",
+      "file": "privesc10-PutUserPolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc11-PutGroupPolicy-user",
+      "kind": "user",
+      "file": "privesc11-PutGroupPolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc12-PutRolePolicy-user",
+      "kind": "user",
+      "file": "privesc12-PutRolePolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc13-AddUserToGroup-user",
+      "kind": "user",
+      "file": "privesc13-AddUserToGroup.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc14-UpdatingAssumeRolePolicy-user",
+      "kind": "user",
+      "file": "privesc14-UpdatingAssumeRolePolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc15-PassExistingRoleToNewLambdaThenInvoke-user",
+      "kind": "user",
+      "file": "privesc15-PassExistingRoleToNewLambdaThenInvoke.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-user",
+      "kind": "user",
+      "file": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc17-EditExistingLambdaFunctionWithRole-user",
+      "kind": "user",
+      "file": "privesc17-EditExistingLambdaFunctionWithRole.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc18-PassExistingRoleToNewGlueDevEndpoint-user",
+      "kind": "user",
+      "file": "privesc18-PassExistingRoleToNewGlueDevEndpoint.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc19-UpdateExistingGlueDevEndpoint-user",
+      "kind": "user",
+      "file": "privesc19-UpdateExistingGlueDevEndpoint.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc2-SetExistingDefaultPolicyVersion-user",
+      "kind": "user",
+      "file": "privesc2-SetExistingDefaultPolicyVersion.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc20-PassExistingRoleToCloudFormation-user",
+      "kind": "user",
+      "file": "privesc20-PassExistingRoleToCloudFormation.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc21-PassExistingRoleToNewDataPipeline-user",
+      "kind": "user",
+      "file": "privesc21-PassExistingRoleToNewDataPipeline.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc3-CreateEC2WithExistingInstanceProfile-user",
+      "kind": "user",
+      "file": "privesc3-CreateEC2WithExistingIP.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc4-CreateAccessKey-user",
+      "kind": "user",
+      "file": "privesc4-CreateAccessKey.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc5-CreateLoginProfile-user",
+      "kind": "user",
+      "file": "privesc5-CreateLoginProfile.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc6-UpdateLoginProfile-user",
+      "kind": "user",
+      "file": "privesc6-UpdateLoginProfile.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc7-AttachUserPolicy-user",
+      "kind": "user",
+      "file": "privesc7-AttachUserPolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc8-AttachGroupPolicy-user",
+      "kind": "user",
+      "file": "privesc8-AttachGroupPolicy.tf",
+      "expected": "escalation"
+    },
+    {
+      "arn": "arn:aws:iam::111111111111:user/privesc9-AttachRolePolicy-user",
+      "kind": "user",
+      "file": "privesc9-AttachRolePolicy.tf",
+      "expected": "escalation"
+    }
+  ]
+}
