@@ -1,3 +1,5 @@
 * text=auto eol=lf
 # The demo export is hashed in its manifest, byte for byte; line endings must not change.
 examples/demo/export/** -text
+# Exports carry SHA-256 hashes of their files, so their bytes must not change on checkout.
+evaluation/iam_vulnerable/export/** -text

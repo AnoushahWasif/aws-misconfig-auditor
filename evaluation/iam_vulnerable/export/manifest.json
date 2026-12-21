@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "account_id": "111111111111",
+  "partition": "aws",
+  "regions": [
+    "us-east-1"
+  ],
+  "collected_at": "2026-12-21T00:00:00Z",
+  "tool_version": "eval",
+  "files": {
+    "iam/authorization_details.json": "f0815974e56f777dab3c20a952afab6d4c71b44610e08f0ea17bc87de0e3f7f8"
+  }
+}
