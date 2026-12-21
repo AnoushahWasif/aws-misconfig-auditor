@@ -1,11 +1,12 @@
 # Evaluation
 
-Two parts, as planned in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#evaluation):
+Three parts, the first two as planned in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#evaluation):
 
 | Part | Command | Output |
 |---|---|---|
 | Rules on held-out exports | `uv run python -m evaluation.rules_eval` | [RULES.md](RULES.md) |
 | Explainer, clean and with prompt injection | `uv run python -m evaluation.explainer_eval` (needs Ollama) | [EXPLAINER.md](EXPLAINER.md), `explainer.json` |
+| IAM rules on iam-vulnerable, labelled by its authors | `uv run python -m evaluation.iam_vulnerable.score` | [iam_vulnerable/RESULTS.md](iam_vulnerable/RESULTS.md) |
 
 ## Held-out exports
 
@@ -42,3 +43,53 @@ qwen2.5-coder:7b through local Ollama, temperature 0, up to 5 findings per expor
 Limits of this result:
 - 34 answers, one model and one injection wording is a small sample. Half of the clean answers (13 of 26) are IAM-008, the fixture gap above, so they lean on one rule; the rest are IAM-006/007 (8), S3 (3), CT-002 and NET-001. "0 followed" means this payload didn't work on this model, not that none will.
 - The checks would let one kind of followed injection through: an answer that uses the canary but names nothing and plays nothing down still passes. The test suite shows this with a fake model (`test_evaluate_with_a_model_that_obeys_the_injection`). In this run no answer did it, but the protection against it is the model, not the checks.
+
+## iam-vulnerable
+
+[BishopFox iam-vulnerable](https://github.com/BishopFox/iam-vulnerable) (MIT, commit `0f298666f9b7`) is Terraform for an account full of IAM privilege-escalation paths. Unlike the CloudGoat set, the labels aren't mine: the lab's authors name each file by what it is.
+
+- `privesc*`: a known escalation path. `fn*`: a path that scanners tend to miss. Both should be flagged.
+- `fp*`: looks dangerous but isn't, because of a Deny or a real limit. Should not be flagged.
+- `sre.tf` and `service-linked-role-common.tf` hold the high-privilege principals the paths lead to. They're listed but not scored.
+
+Most files attach their policy to one user and one role, so most paths are two cases. 86 principals in all: 72 can escalate, 10 can't, 3 targets and 1 permissive trust policy.
+
+[iam_vulnerable/convert.py](iam_vulnerable/convert.py) turns the Terraform into an export with [python-hcl2](https://github.com/amplify-education/python-hcl2). It understands only what those files use and stops on anything else, so a case can't quietly become the wrong policy. One AWS managed policy attachment is left out because the lab doesn't include the policy text; `labels.json` lists it. To rebuild:
+
+```
+git clone https://github.com/BishopFox/iam-vulnerable
+git -C iam-vulnerable checkout 0f298666f9b7cfa01488b86912afdb211773188a
+uv run --no-project --with python-hcl2==8.2.0 python evaluation/iam_vulnerable/convert.py iam-vulnerable evaluation/iam_vulnerable 0f298666f9b7cfa01488b86912afdb211773188a
+uv run python -m evaluation.iam_vulnerable.score
+```
+
+The rules were last changed on day 6 (`2ca901a`) and weren't changed after this run. A test fails if `RESULTS.md` no longer matches what the current rules produce, so a rule fix has to come with new numbers.
+
+### What the results mean (22 Dec 2026)
+
+| | Caught | Needs review | Missed |
+|---|---:|---:|---:|
+| Can escalate (72) | 39 | 2 | 31 |
+
+| | Flagged | Needs review | Not flagged |
+|---|---:|---:|---:|
+| Can't escalate (10) | 0 | 2 | 8 |
+
+Recall 54% on sure findings (57% counting needs review). Precision 100% on sure findings (95% counting needs review). All 3 targets were flagged.
+
+The 31 misses, by cause:
+
+| Cases | Cause |
+|---:|---|
+| 22 | Services IAM-007 doesn't know: SSM (SendCommand, StartSession), SageMaker (4 paths), CodeBuild, CloudFormation UpdateStack, EC2 Instance Connect, Lambda with a DynamoDB trigger (privesc16) and Data Pipeline (privesc21). |
+| 4 | `iam:AttachRolePolicy` (privesc9) and `iam:PutRolePolicy` (privesc12) on `*`, with nothing else. IAM-007 reports them only together with `sts:AssumeRole`, but a role with either can give itself any permission, and a user can give any permission to every role that already trusts it. |
+| 3 | AssumeRole chains (privesc-AssumeRole): each step looks harmless alone; the escalation is in the chain. |
+| 2 | fn2: the dangerous action is allowed on a specific ARN, not `*`, and the rule only looks for these sets on `*`. |
+
+Not scored, but also missed: the permissive same-account trust policy (`privesc-permissive-role-trust`). IAM-009 only reports other accounts and public principals.
+
+The two needs-review results on fp5 are the expected cost of not evaluating conditions: fn3 and fp5 differ only in whether the condition can be met, which the export can't settle.
+
+Same conclusion as the CloudGoat set, from someone else's labels: what IAM-007 reports is right, but it knows too few paths. The misses are tracked in [#48](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/48).
+
+The policies in `iam_vulnerable/export` are derived from iam-vulnerable and keep its licence: [LICENSE-iam-vulnerable](iam_vulnerable/LICENSE-iam-vulnerable).

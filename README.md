@@ -90,6 +90,8 @@ The full numbers and method are in [evaluation/README.md](evaluation/README.md).
 - 4 misses are real escalation paths the rules don't know yet: Glue jobs, PassRole on one named role, and CreateAccessKey behind a tag condition the user can satisfy. They are tracked in [#48](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/48).
 - Without the test-data gap and the two design choices: 13 of 17 found, no wrong findings.
 
+**IAM rules on iam-vulnerable.** [BishopFox iam-vulnerable](https://github.com/BishopFox/iam-vulnerable) labels its own cases, so these labels aren't mine. Of 72 users and roles that can escalate, the rules caught 39 for sure and 2 as needs review (recall 54%). Of 10 that only look dangerous, none was flagged for sure and 2 were flagged as needs review. Every miss is IAM-007 not knowing a path: mostly SSM, SageMaker, CodeBuild and similar services, plus a role that can attach a policy to itself.
+
 **Explainer.** qwen2.5-coder:7b on the same exports:
 
 - All 26 answers passed the schema and grounding checks the first time.
@@ -119,7 +121,7 @@ The report is left as the tool wrote it. That's what the explanations are: a rea
 ```
 src/auditor/         collector, loader, policy engine, rules/, explainer, reports, CLI
 tests/               pytest suite, moto for the collector, a fake Ollama server
-evaluation/          held-out CloudGoat exports, rule and explainer evaluation, results
+evaluation/          held-out CloudGoat and iam-vulnerable exports, rule and explainer evaluation
 examples/demo/       demo export and the reports it produces
 examples/aws-audit.yml   weekly GitHub Actions audit with OIDC
 docs/                architecture, threat model, export format
