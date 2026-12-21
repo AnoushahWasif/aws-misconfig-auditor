@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# The demo export is hashed in its manifest, byte for byte; line endings must not change.
+examples/demo/export/** -text

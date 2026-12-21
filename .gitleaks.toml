@@ -1,11 +1,16 @@
-# Gitleaks' default rules, plus one exception: the held-out CloudGoat fixtures name Secrets Manager
+# Gitleaks' default rules, plus two exceptions. First, the held-out CloudGoat fixtures name Secrets Manager
 # secrets by ARN, and the ARN's random suffix looks like an API key. An ARN isn't a credential.
-# Only lines holding such an ARN are skipped; a path rule would hide the whole folder, because
+# Second, an export manifest lists each file's sha256, which looks like a key too.
+# Only lines of exactly those shapes are skipped; a path rule would hide the whole folder, because
 # Gitleaks 8.24's global allowlist treats its conditions as OR.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Secrets Manager ARNs"
+description = "Secrets Manager ARNs and export manifest hashes"
 regexTarget = "line"
-regexes = ['''^\s*"Resource": "arn:aws:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]+",?\s*$''']
+regexes = [
+  '''^\s*"Resource": "arn:aws:secretsmanager:[a-z0-9-]+:\d{12}:secret:[A-Za-z0-9/_+=.@-]+",?\s*$''',
+  # An export manifest's file hashes: "iam/credential_report.csv": "<sha256>".
+  '''^\s*"[a-z0-9_/.-]+\.(?:json|csv)": "[0-9a-f]{64}",?\s*$''',
+]
