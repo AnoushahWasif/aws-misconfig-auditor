@@ -1,6 +1,6 @@
 [project]
 name = "aws-misconfig-auditor"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Find risky AWS settings from an offline export, with a local LLM that explains but never decides"
 readme = "README.md"
 license = "MIT"

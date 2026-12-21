@@ -8,7 +8,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-13T12:52:22.4052612Z"
+exclude-newer = "2026-12-14T14:46:45.0767397Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -104,7 +104,7 @@ wheels = [
 
 [[package]]
 name = "aws-misconfig-auditor"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "boto3" },
