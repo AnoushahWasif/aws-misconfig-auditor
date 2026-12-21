@@ -1,1 +1,20 @@
-{"format": 1, "account_id": "210987654321", "partition": "aws", "regions": ["eu-west-1"], "collected_at": "2026-12-17T10:00:00Z", "tool_version": "0.1.0", "credential_report_generated_at": "2026-12-17T10:00:00Z", "files": {"iam/account_summary.json": "7940e616ebefdb3a1d23e12e2e3fc896251617ca075e8261683b9402a382251c", "iam/authorization_details.json": "5f5fa7d20deca1eb13568648fb0b7cda1ced38176852e06c51ee18842aee817c", "iam/credential_report.csv": "be588d8e7871d9e4525091a7759e80596c67999ca5db4fc9eb9f6811f8829aa1", "s3/account_public_access_block.json": "7ac5eb9badc392a6b823879318ac19c856b4254a1efecfb087b0140ff2492d04", "s3/buckets.json": "1d237b539245a0078738e760a36374eba5668252906add49eb00c31a6172fbed", "cloudtrail/trails.json": "cdfc833e7d58d8df15518c647da137ce2143f693af5d958036cd4d53b3321cf0", "ec2/eu-west-1/security_groups.json": "cc8a0f475601f9122d519871568dbe0975802996cb0ce70dabe62e968f3ebf68"}}
+{
+  "format": 1,
+  "account_id": "210987654321",
+  "partition": "aws",
+  "regions": [
+    "eu-west-1"
+  ],
+  "collected_at": "2026-12-17T10:00:00Z",
+  "tool_version": "0.1.0",
+  "credential_report_generated_at": "2026-12-17T10:00:00Z",
+  "files": {
+    "iam/account_summary.json": "7940e616ebefdb3a1d23e12e2e3fc896251617ca075e8261683b9402a382251c",
+    "iam/authorization_details.json": "5f5fa7d20deca1eb13568648fb0b7cda1ced38176852e06c51ee18842aee817c",
+    "iam/credential_report.csv": "be588d8e7871d9e4525091a7759e80596c67999ca5db4fc9eb9f6811f8829aa1",
+    "s3/account_public_access_block.json": "7ac5eb9badc392a6b823879318ac19c856b4254a1efecfb087b0140ff2492d04",
+    "s3/buckets.json": "1d237b539245a0078738e760a36374eba5668252906add49eb00c31a6172fbed",
+    "cloudtrail/trails.json": "cdfc833e7d58d8df15518c647da137ce2143f693af5d958036cd4d53b3321cf0",
+    "ec2/eu-west-1/security_groups.json": "cc8a0f475601f9122d519871568dbe0975802996cb0ce70dabe62e968f3ebf68"
+  }
+}
