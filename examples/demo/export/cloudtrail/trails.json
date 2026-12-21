@@ -1,0 +1,1 @@
+{"Trails": [{"Name": "eu-only", "TrailARN": "arn:aws:cloudtrail:eu-west-1:210987654321:trail/eu-only", "HomeRegion": "eu-west-1", "IsMultiRegionTrail": false, "LogFileValidationEnabled": false, "S3BucketName": "acme-trail-logs", "IsLogging": true}]}
