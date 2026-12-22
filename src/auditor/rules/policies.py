@@ -67,6 +67,25 @@ ESCALATION_PATHS: list[tuple[str, ...]] = [
     ("iam:PassRole", "glue:CreateDevEndpoint"),
     ("lambda:UpdateFunctionCode",),
     ("glue:UpdateDevEndpoint",),
+    # Added after the held-out runs missed them (CloudGoat glue_privesc; iam-vulnerable privesc
+    # files). Results on those sets after this change are tuned, not held out.
+    ("iam:PassRole", "glue:CreateJob", "glue:StartJobRun"),
+    ("iam:PassRole", "lambda:CreateFunction", "lambda:CreateEventSourceMapping"),
+    ("iam:PassRole", "codebuild:CreateProject", "codebuild:StartBuild"),
+    ("iam:PassRole", "sagemaker:CreateProcessingJob"),
+    ("iam:PassRole", "sagemaker:CreateTrainingJob"),
+    (
+        "iam:PassRole",
+        "datapipeline:CreatePipeline",
+        "datapipeline:PutPipelineDefinition",
+        "datapipeline:ActivatePipeline",
+    ),
+    # These act as a role that already exists: an instance's, a notebook's or a stack's.
+    ("sagemaker:CreatePresignedNotebookInstanceUrl",),
+    ("cloudformation:UpdateStack",),
+    ("ssm:SendCommand",),
+    ("ssm:StartSession",),
+    ("ec2-instance-connect:SendSSHPublicKey",),
 ]
 
 EVERYTHING = "*"

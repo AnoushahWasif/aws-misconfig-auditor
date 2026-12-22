@@ -286,6 +286,62 @@ def test_role_policy_change_on_named_roles_is_fine(tmp_path: Path) -> None:
     assert scan(tmp_path, content) == []
 
 
+NEW_PATHS = [
+    ("iam:PassRole", "glue:CreateJob", "glue:StartJobRun"),
+    ("iam:PassRole", "lambda:CreateFunction", "lambda:CreateEventSourceMapping"),
+    ("iam:PassRole", "codebuild:CreateProject", "codebuild:StartBuild"),
+    ("iam:PassRole", "sagemaker:CreateProcessingJob"),
+    ("iam:PassRole", "sagemaker:CreateTrainingJob"),
+    (
+        "iam:PassRole",
+        "datapipeline:CreatePipeline",
+        "datapipeline:PutPipelineDefinition",
+        "datapipeline:ActivatePipeline",
+    ),
+    ("sagemaker:CreatePresignedNotebookInstanceUrl",),
+    ("cloudformation:UpdateStack",),
+    ("ssm:SendCommand",),
+    ("ssm:StartSession",),
+    ("ec2-instance-connect:SendSSHPublicKey",),
+]
+
+
+@pytest.mark.parametrize("path", NEW_PATHS, ids=lambda path: " + ".join(path))
+def test_service_paths_are_escalation(tmp_path: Path, path: tuple[str, ...]) -> None:
+    content = details(users=[user_entry("dev", [inline("p", doc(allow(list(path))))])])
+    [finding] = scan(tmp_path, content)
+    assert list(finding.evidence) == [" + ".join(path)]
+    assert not finding.needs_review
+
+
+@pytest.mark.parametrize(
+    ("path", "left_out"),
+    [(path, action) for path in NEW_PATHS if len(path) > 1 for action in path],
+    ids=lambda value: value if isinstance(value, str) else "",
+)
+def test_service_paths_need_every_action(
+    tmp_path: Path, path: tuple[str, ...], left_out: str
+) -> None:
+    actions = [action for action in path if action != left_out]
+    content = details(users=[user_entry("dev", [inline("p", doc(allow(actions)))])])
+    assert scan(tmp_path, content) == []
+
+
+def test_actions_match_whatever_their_case(tmp_path: Path) -> None:
+    # iam-vulnerable writes ssm:sendCommand; AWS compares actions case-insensitively.
+    content = details(users=[user_entry("dev", [inline("p", doc(allow("ssm:sendCommand")))])])
+    [finding] = scan(tmp_path, content)
+    assert list(finding.evidence) == ["ssm:SendCommand"]
+
+
+def test_session_on_named_instances_is_fine(tmp_path: Path) -> None:
+    instance = f"arn:aws:ec2:us-east-1:{ACCOUNT}:instance/i-0123456789abcdef0"
+    content = details(
+        users=[user_entry("dev", [inline("p", doc(allow("ssm:StartSession", instance)))])]
+    )
+    assert scan(tmp_path, content) == []
+
+
 def test_escalation_needs_every_action_in_the_path(tmp_path: Path) -> None:
     half = details(
         roles=[
