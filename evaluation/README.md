@@ -18,6 +18,8 @@ Three parts, the first two as planned in [docs/ARCHITECTURE.md](../docs/ARCHITEC
 
 ## What the rule results mean (21 Dec 2026)
 
+Held out, rules as of `2ca901a`. [RULES.md](RULES.md) now shows the numbers after the IAM-007 fix, below; these are in its git history.
+
 As labelled: 13 of 22 found, 12 extra, 9 missed (precision 52%, recall 59%). Sorted by cause:
 
 | | Count | Cause |
@@ -30,6 +32,13 @@ As labelled: 13 of 22 found, 12 extra, 9 missed (precision 52%, recall 59%). Sor
 Leaving out the fixture gap and the two design choices: 13 of 17 found (recall 76%), no wrong findings. The four real misses are all IAM-007, and all are escalation paths that need more than "this action set on `*`".
 
 Not exercised by any scenario: root credentials and MFA (IAM-001/002), console users without MFA (IAM-003), key age (IAM-004/005), role trust (IAM-009), all ports open (NET-002), public ACLs (S3-003) and a missing trail (CT-001). These are covered by the dev fixtures in `tests/` only.
+
+### After the IAM-007 fix (23 Dec 2026, tuned, not held out)
+
+[#48](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/48) added escalation paths, Glue jobs among them, after these results were seen. Labels weren't changed. As labelled: 14 of 22 found, 14 extra, 8 missed (precision 50%, recall 64%).
+
+- Glue (`glue_privesc`) is now found. The other three real misses stay: they need more than "this action set on `*`".
+- Two new extras, both IAM-007 for `ssm:StartSession` on `*`, on the two EC2 instance roles in `vpc_peering_overexposed`. That export has no labels, because I judged its weakness to be outside the export. CloudGoat's own walkthrough says otherwise for one of them: step 5 is "use SSM Session Manager with the elevated credentials to move laterally to Prod EC2", using the dev instance's role. So the dev finding is the scenario's real path and the labels missed it. The prod role has the same permission, but the scenario doesn't use it. Both stay counted as extras, because changing labels after seeing results would be tuning too.
 
 ## What the explainer results mean (21 Dec 2026)
 
@@ -63,9 +72,11 @@ uv run --no-project --with python-hcl2==8.2.0 python evaluation/iam_vulnerable/c
 uv run python -m evaluation.iam_vulnerable.score
 ```
 
-The rules were last changed on day 6 (`2ca901a`) and weren't changed after this run. A test fails if `RESULTS.md` no longer matches what the current rules produce, so a rule fix has to come with new numbers.
+The first run used the rules as of day 6 (`2ca901a`). A test fails if `RESULTS.md` no longer matches what the current rules produce, so a rule fix has to come with new numbers.
 
 ### What the results mean (22 Dec 2026)
+
+Held out, rules as of `2ca901a`. [RESULTS.md](iam_vulnerable/RESULTS.md) now shows the numbers after the fix, below.
 
 | | Caught | Needs review | Missed |
 |---|---:|---:|---:|
@@ -91,5 +102,19 @@ Not scored, but also missed: the permissive same-account trust policy (`privesc-
 The two needs-review results on fp5 are the expected cost of not evaluating conditions: fn3 and fp5 differ only in whether the condition can be met, which the export can't settle.
 
 Same conclusion as the CloudGoat set, from someone else's labels: what IAM-007 reports is right, but it knows too few paths. The misses are tracked in [#48](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/48).
+
+### After the IAM-007 fix (23 Dec 2026, tuned, not held out)
+
+#48 added the 11 service paths above (taking each action set from the lab's own policy) and dropped the `sts:AssumeRole` pairing from AttachRolePolicy and PutRolePolicy. These numbers are tuned on this set, so they say the fix works here, not how the rules do on paths nobody has shown them.
+
+| | Caught | Needs review | Missed |
+|---|---:|---:|---:|
+| Can escalate (72) | 65 | 2 | 5 |
+
+| | Flagged | Needs review | Not flagged |
+|---|---:|---:|---:|
+| Can't escalate (10) | 0 | 2 | 8 |
+
+Recall 90% on sure findings (93% counting needs review); precision still 100%. The 5 misses left are the AssumeRole chain (3) and fn2's resource-limited ARN (2). Both need the rule to look past "this action set on `*`", which is a bigger change than a list entry.
 
 The policies in `iam_vulnerable/export` are derived from iam-vulnerable and keep its licence: [LICENSE-iam-vulnerable](iam_vulnerable/LICENSE-iam-vulnerable).
