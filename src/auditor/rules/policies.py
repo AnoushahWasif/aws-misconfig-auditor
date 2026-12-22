@@ -53,10 +53,12 @@ ESCALATION_PATHS: list[tuple[str, ...]] = [
     ("iam:UpdateLoginProfile",),
     ("iam:AttachUserPolicy",),
     ("iam:AttachGroupPolicy",),
-    ("iam:AttachRolePolicy", "sts:AssumeRole"),
+    # No sts:AssumeRole needed: a role can change its own policy, and a user can change every role
+    # that already trusts it (iam-vulnerable privesc9 and privesc12).
+    ("iam:AttachRolePolicy",),
     ("iam:PutUserPolicy",),
     ("iam:PutGroupPolicy",),
-    ("iam:PutRolePolicy", "sts:AssumeRole"),
+    ("iam:PutRolePolicy",),
     ("iam:AddUserToGroup",),
     ("iam:UpdateAssumeRolePolicy", "sts:AssumeRole"),
     ("iam:PassRole", "ec2:RunInstances"),

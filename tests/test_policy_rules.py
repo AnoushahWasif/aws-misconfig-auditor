@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Any
 
+import pytest
 from exports import ACCOUNT, valid_files, write_export
 
 from auditor.findings import Finding, run_checks
@@ -266,6 +267,23 @@ def test_escalation_single_action(tmp_path: Path) -> None:
     assert finding.rule.id == "IAM-007"
     assert finding.evidence == {"iam:CreatePolicyVersion": "user dev, inline policy p, statement 1"}
     assert not finding.needs_review
+
+
+@pytest.mark.parametrize("action", ["iam:AttachRolePolicy", "iam:PutRolePolicy"])
+def test_role_policy_change_alone_is_escalation(tmp_path: Path, action: str) -> None:
+    # A role with either action can grant itself anything, no sts:AssumeRole needed.
+    content = details(roles=[role_entry("ops", [inline("p", doc(allow(action)))])])
+    [finding] = scan(tmp_path, content)
+    assert finding.rule.id == "IAM-007"
+    assert list(finding.evidence) == [action]
+
+
+def test_role_policy_change_on_named_roles_is_fine(tmp_path: Path) -> None:
+    named = f"arn:aws:iam::{ACCOUNT}:role/lambda-*"
+    content = details(
+        users=[user_entry("ops", [inline("p", doc(allow("iam:AttachRolePolicy", named)))])]
+    )
+    assert scan(tmp_path, content) == []
 
 
 def test_escalation_needs_every_action_in_the_path(tmp_path: Path) -> None:
