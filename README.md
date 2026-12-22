@@ -68,7 +68,7 @@ uv run auditor scan exports/acme --report reports/acme --explain
 | IAM-003 | Console user without MFA | 1.9 |
 | IAM-004 / 005 | Access key not rotated in 90 days; password or key unused for 45 | 1.13, 1.11 |
 | IAM-006 | User or role allowed `*` on `*` | |
-| IAM-007 | A known privilege-escalation action set (PassRole with Lambda, EC2, Glue or CloudFormation; CreatePolicyVersion; Attach/Put policies; CreateAccessKey; and more) | |
+| IAM-007 | A known privilege-escalation action set (PassRole with Lambda, EC2, Glue, CloudFormation, CodeBuild, SageMaker or Data Pipeline; SSM sessions and commands; CreatePolicyVersion; Attach/Put policies; CreateAccessKey; and more) | |
 | IAM-008 | A policy that couldn't be evaluated | |
 | IAM-009 | Role trust open to anyone, to another account without a condition, or to GitHub OIDC without `:sub` | |
 | S3-001 | Account-level Block Public Access off or partly off | 2.1.4 |
@@ -89,8 +89,9 @@ The full numbers and method are in [evaluation/README.md](evaluation/README.md).
 - 5 misses are deliberate: IAM-007 isn't repeated when IAM-006 already applies, and SSH counts as NET-001, not also NET-003.
 - 4 misses are real escalation paths the rules don't know yet: Glue jobs, PassRole on one named role, and CreateAccessKey behind a tag condition the user can satisfy. They are tracked in [#48](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/48).
 - Without the test-data gap and the two design choices: 13 of 17 found, no wrong findings.
+- After the IAM-007 fix (#48, tuned): Glue is found, and `ssm:StartSession` adds 2 findings the labels don't have. CloudGoat's walkthrough uses one of them as its lateral-movement step; the labels were left as they were.
 
-**IAM rules on iam-vulnerable.** [BishopFox iam-vulnerable](https://github.com/BishopFox/iam-vulnerable) labels its own cases, so these labels aren't mine. Of 72 users and roles that can escalate, the rules caught 39 for sure and 2 as needs review (recall 54%). Of 10 that only look dangerous, none was flagged for sure and 2 were flagged as needs review. Every miss is IAM-007 not knowing a path: mostly SSM, SageMaker, CodeBuild and similar services, plus a role that can attach a policy to itself.
+**IAM rules on iam-vulnerable.** [BishopFox iam-vulnerable](https://github.com/BishopFox/iam-vulnerable) labels its own cases, so these labels aren't mine. Of 72 users and roles that can escalate, the rules caught 39 for sure and 2 as needs review (recall 54%). Of 10 that only look dangerous, none was flagged for sure and 2 were flagged as needs review. Every miss is IAM-007 not knowing a path: mostly SSM, SageMaker, CodeBuild and similar services, plus a role that can attach a policy to itself. After adding those paths ([#48](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/48)), 65 of 72 are caught with still no sure finding on the look-alikes. That number is tuned on this set, not held out.
 
 **Explainer.** qwen2.5-coder:7b on the same exports:
 

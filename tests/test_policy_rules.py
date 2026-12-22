@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Any
 
+import pytest
 from exports import ACCOUNT, valid_files, write_export
 
 from auditor.findings import Finding, run_checks
@@ -266,6 +267,79 @@ def test_escalation_single_action(tmp_path: Path) -> None:
     assert finding.rule.id == "IAM-007"
     assert finding.evidence == {"iam:CreatePolicyVersion": "user dev, inline policy p, statement 1"}
     assert not finding.needs_review
+
+
+@pytest.mark.parametrize("action", ["iam:AttachRolePolicy", "iam:PutRolePolicy"])
+def test_role_policy_change_alone_is_escalation(tmp_path: Path, action: str) -> None:
+    # A role with either action can grant itself anything, no sts:AssumeRole needed.
+    content = details(roles=[role_entry("ops", [inline("p", doc(allow(action)))])])
+    [finding] = scan(tmp_path, content)
+    assert finding.rule.id == "IAM-007"
+    assert list(finding.evidence) == [action]
+
+
+def test_role_policy_change_on_named_roles_is_fine(tmp_path: Path) -> None:
+    named = f"arn:aws:iam::{ACCOUNT}:role/lambda-*"
+    content = details(
+        users=[user_entry("ops", [inline("p", doc(allow("iam:AttachRolePolicy", named)))])]
+    )
+    assert scan(tmp_path, content) == []
+
+
+NEW_PATHS = [
+    ("iam:PassRole", "glue:CreateJob", "glue:StartJobRun"),
+    ("iam:PassRole", "lambda:CreateFunction", "lambda:CreateEventSourceMapping"),
+    ("iam:PassRole", "codebuild:CreateProject", "codebuild:StartBuild"),
+    ("iam:PassRole", "sagemaker:CreateProcessingJob"),
+    ("iam:PassRole", "sagemaker:CreateTrainingJob"),
+    (
+        "iam:PassRole",
+        "datapipeline:CreatePipeline",
+        "datapipeline:PutPipelineDefinition",
+        "datapipeline:ActivatePipeline",
+    ),
+    ("sagemaker:CreatePresignedNotebookInstanceUrl",),
+    ("cloudformation:UpdateStack",),
+    ("ssm:SendCommand",),
+    ("ssm:StartSession",),
+    ("ec2-instance-connect:SendSSHPublicKey",),
+]
+
+
+@pytest.mark.parametrize("path", NEW_PATHS, ids=lambda path: " + ".join(path))
+def test_service_paths_are_escalation(tmp_path: Path, path: tuple[str, ...]) -> None:
+    content = details(users=[user_entry("dev", [inline("p", doc(allow(list(path))))])])
+    [finding] = scan(tmp_path, content)
+    assert list(finding.evidence) == [" + ".join(path)]
+    assert not finding.needs_review
+
+
+@pytest.mark.parametrize(
+    ("path", "left_out"),
+    [(path, action) for path in NEW_PATHS if len(path) > 1 for action in path],
+    ids=lambda value: value if isinstance(value, str) else "",
+)
+def test_service_paths_need_every_action(
+    tmp_path: Path, path: tuple[str, ...], left_out: str
+) -> None:
+    actions = [action for action in path if action != left_out]
+    content = details(users=[user_entry("dev", [inline("p", doc(allow(actions)))])])
+    assert scan(tmp_path, content) == []
+
+
+def test_actions_match_whatever_their_case(tmp_path: Path) -> None:
+    # iam-vulnerable writes ssm:sendCommand; AWS compares actions case-insensitively.
+    content = details(users=[user_entry("dev", [inline("p", doc(allow("ssm:sendCommand")))])])
+    [finding] = scan(tmp_path, content)
+    assert list(finding.evidence) == ["ssm:SendCommand"]
+
+
+def test_session_on_named_instances_is_fine(tmp_path: Path) -> None:
+    instance = f"arn:aws:ec2:us-east-1:{ACCOUNT}:instance/i-0123456789abcdef0"
+    content = details(
+        users=[user_entry("dev", [inline("p", doc(allow("ssm:StartSession", instance)))])]
+    )
+    assert scan(tmp_path, content) == []
 
 
 def test_escalation_needs_every_action_in_the_path(tmp_path: Path) -> None:

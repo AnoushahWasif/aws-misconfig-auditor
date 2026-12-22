@@ -53,10 +53,12 @@ ESCALATION_PATHS: list[tuple[str, ...]] = [
     ("iam:UpdateLoginProfile",),
     ("iam:AttachUserPolicy",),
     ("iam:AttachGroupPolicy",),
-    ("iam:AttachRolePolicy", "sts:AssumeRole"),
+    # No sts:AssumeRole needed: a role can change its own policy, and a user can change every role
+    # that already trusts it (iam-vulnerable privesc9 and privesc12).
+    ("iam:AttachRolePolicy",),
     ("iam:PutUserPolicy",),
     ("iam:PutGroupPolicy",),
-    ("iam:PutRolePolicy", "sts:AssumeRole"),
+    ("iam:PutRolePolicy",),
     ("iam:AddUserToGroup",),
     ("iam:UpdateAssumeRolePolicy", "sts:AssumeRole"),
     ("iam:PassRole", "ec2:RunInstances"),
@@ -65,6 +67,25 @@ ESCALATION_PATHS: list[tuple[str, ...]] = [
     ("iam:PassRole", "glue:CreateDevEndpoint"),
     ("lambda:UpdateFunctionCode",),
     ("glue:UpdateDevEndpoint",),
+    # Added after the held-out runs missed them (CloudGoat glue_privesc; iam-vulnerable privesc
+    # files). Results on those sets after this change are tuned, not held out.
+    ("iam:PassRole", "glue:CreateJob", "glue:StartJobRun"),
+    ("iam:PassRole", "lambda:CreateFunction", "lambda:CreateEventSourceMapping"),
+    ("iam:PassRole", "codebuild:CreateProject", "codebuild:StartBuild"),
+    ("iam:PassRole", "sagemaker:CreateProcessingJob"),
+    ("iam:PassRole", "sagemaker:CreateTrainingJob"),
+    (
+        "iam:PassRole",
+        "datapipeline:CreatePipeline",
+        "datapipeline:PutPipelineDefinition",
+        "datapipeline:ActivatePipeline",
+    ),
+    # These act as a role that already exists: an instance's, a notebook's or a stack's.
+    ("sagemaker:CreatePresignedNotebookInstanceUrl",),
+    ("cloudformation:UpdateStack",),
+    ("ssm:SendCommand",),
+    ("ssm:StartSession",),
+    ("ec2-instance-connect:SendSSHPublicKey",),
 ]
 
 EVERYTHING = "*"
