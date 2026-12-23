@@ -53,8 +53,13 @@ class Skipped(_Model):
     reason: str
 
 
+class Tool(_Model):
+    version: str = Field(pattern=r"^[0-9A-Za-z.+\-]{1,64}$")
+
+
 class ScanReport(_Model):
     format: Literal[2]
+    tool: Tool
     generated_at: AwareDatetime
     export: ReportExport
     findings: list[ReportFinding] = Field(max_length=MAX_FINDINGS)
@@ -114,6 +119,17 @@ class Diff:
 
     def of(self, change: Change) -> list[Entry]:
         return [e for e in self.entries if e.change is change]
+
+    @property
+    def version_note(self) -> str | None:
+        """A rule or key renamed between versions changes ids, so an old id can look fixed."""
+        old, new = self.old.tool.version, self.new.tool.version
+        if old == new:
+            return None
+        return (
+            f"The reports come from auditor {old} and {new}. If a rule or its key changed "
+            "between them, a finding can show as fixed and new under two ids."
+        )
 
 
 _RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
