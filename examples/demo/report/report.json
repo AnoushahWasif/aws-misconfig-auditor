@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "tool": {
     "name": "aws-misconfig-auditor",
     "version": "0.1.0"
@@ -39,6 +39,7 @@
   },
   "findings": [
     {
+      "id": "IAM-002-6b4a16116fbd",
       "rule": "IAM-002",
       "title": "Root user has no MFA",
       "level": "critical",
@@ -68,6 +69,7 @@
       }
     },
     {
+      "id": "CT-001-d1a31dcf4f77",
       "rule": "CT-001",
       "title": "No multi-region CloudTrail trail is logging",
       "level": "high",
@@ -97,6 +99,7 @@
       }
     },
     {
+      "id": "IAM-003-3e1e4a8d414b",
       "rule": "IAM-003",
       "title": "Console user without MFA",
       "level": "high",
@@ -128,6 +131,7 @@
       }
     },
     {
+      "id": "IAM-006-8b6c034d5b25",
       "rule": "IAM-006",
       "title": "User or role allowed every action on every resource",
       "level": "high",
@@ -157,6 +161,7 @@
       }
     },
     {
+      "id": "IAM-007-28d43fec6fbe",
       "rule": "IAM-007",
       "title": "User or role can raise its own permissions",
       "level": "high",
@@ -187,6 +192,7 @@
       }
     },
     {
+      "id": "IAM-009-561dda26b426",
       "rule": "IAM-009",
       "title": "Role can be assumed by more than it should",
       "level": "high",
@@ -217,6 +223,7 @@
       }
     },
     {
+      "id": "NET-001-ff8d252c6746",
       "rule": "NET-001",
       "title": "SSH or RDP open to the internet",
       "level": "high",
@@ -246,6 +253,7 @@
       }
     },
     {
+      "id": "NET-003-b73ad4fbadf1",
       "rule": "NET-003",
       "title": "High-risk port open to the internet",
       "level": "high",
@@ -275,6 +283,7 @@
       }
     },
     {
+      "id": "S3-001-2c57cb70e754",
       "rule": "S3-001",
       "title": "Account-level S3 Block Public Access is not fully on",
       "level": "high",
@@ -307,6 +316,7 @@
       }
     },
     {
+      "id": "S3-002-f8c01ba3ba12",
       "rule": "S3-002",
       "title": "Bucket policy lets anyone in",
       "level": "high",
@@ -337,6 +347,7 @@
       }
     },
     {
+      "id": "CT-002-02c385f039a6",
       "rule": "CT-002",
       "title": "Trail without log file validation",
       "level": "medium",
@@ -365,6 +376,7 @@
       }
     },
     {
+      "id": "IAM-004-de2c7cc9e6d8",
       "rule": "IAM-004",
       "title": "Active access key not rotated in 90 days",
       "level": "medium",
@@ -393,6 +405,7 @@
       }
     },
     {
+      "id": "IAM-004-fcf0a839e5a3",
       "rule": "IAM-004",
       "title": "Active access key not rotated in 90 days",
       "level": "medium",
@@ -421,6 +434,7 @@
       }
     },
     {
+      "id": "IAM-005-9e693ae39493",
       "rule": "IAM-005",
       "title": "Password or access key unused for 45 days",
       "level": "medium",

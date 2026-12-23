@@ -427,7 +427,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "aee4b967be16a38e67f0513bf2959554:1"
+            "primaryLocationLineHash": "IAM-002-6b4a16116fbd"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:root",
@@ -462,7 +462,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "b6f3f88ff2077573dcdd2dfdd628e206:1"
+            "primaryLocationLineHash": "CT-001-d1a31dcf4f77"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:root",
@@ -497,7 +497,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "e7eac725aefb8f43529a1eea237f7d5c:1"
+            "primaryLocationLineHash": "IAM-003-3e1e4a8d414b"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:user/dev-alice",
@@ -534,7 +534,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "dabb097caa2062d5eb1f5fc649f64876:1"
+            "primaryLocationLineHash": "IAM-006-8b6c034d5b25"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:role/break-glass-admin",
@@ -569,7 +569,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "546924937ec82b6267802520c452b4ff:1"
+            "primaryLocationLineHash": "IAM-007-28d43fec6fbe"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:user/ci-deploy",
@@ -605,7 +605,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "8e1687dc0941a0c110cb0cc1e16d9282:1"
+            "primaryLocationLineHash": "IAM-009-561dda26b426"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:role/github-deploy",
@@ -641,7 +641,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "314c4135a53bf2475397436d30d06dd7:1"
+            "primaryLocationLineHash": "NET-001-ff8d252c6746"
           },
           "properties": {
             "resource": "arn:aws:ec2:eu-west-1:210987654321:security-group/sg-0demo00000000001",
@@ -676,7 +676,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "a86d4ca5f50a6ea7b233e2fae78430d0:1"
+            "primaryLocationLineHash": "NET-003-b73ad4fbadf1"
           },
           "properties": {
             "resource": "arn:aws:ec2:eu-west-1:210987654321:security-group/sg-0demo00000000002",
@@ -711,7 +711,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "aea31516585dfa4408c4c4f6d5cceeae:1"
+            "primaryLocationLineHash": "S3-001-2c57cb70e754"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:root",
@@ -749,7 +749,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "60665297f99b965528702558b873505c:1"
+            "primaryLocationLineHash": "S3-002-f8c01ba3ba12"
           },
           "properties": {
             "resource": "arn:aws:s3:::acme-public-assets",
@@ -785,7 +785,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "18be398f63da996327e17611e7c2204f:1"
+            "primaryLocationLineHash": "CT-002-02c385f039a6"
           },
           "properties": {
             "resource": "arn:aws:cloudtrail:eu-west-1:210987654321:trail/eu-only",
@@ -820,7 +820,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "173a1735a827bdb17fbba880ab32ce3a:1"
+            "primaryLocationLineHash": "IAM-004-de2c7cc9e6d8"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:user/dev-alice",
@@ -855,7 +855,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "141a26270f5edfc43cfc8b1a67f6d537:1"
+            "primaryLocationLineHash": "IAM-004-fcf0a839e5a3"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:user/old-reporting",
@@ -890,7 +890,7 @@
             }
           ],
           "partialFingerprints": {
-            "primaryLocationLineHash": "e2802544e72eae8a5734407d670eb6c0:1"
+            "primaryLocationLineHash": "IAM-005-9e693ae39493"
           },
           "properties": {
             "resource": "arn:aws:iam::210987654321:user/old-reporting",
