@@ -115,6 +115,10 @@ The CIS numbers were checked against the AWS Security Hub control pages on the d
    - Why: a scan that fails on every known, agreed exception gets switched off. An expiry makes each acceptance come back for a fresh decision, and keeping the finding in every report, marked as accepted, means a reader sees what was accepted and by whom. Rule and resource are stored next to the id, because ids aren't promised across versions that change a rule's key. So an entry that stops matching is listed as stale, with the finding it probably meant, instead of quietly accepting or dropping anything. TOML because it allows comments and real dates, and Python reads it without a new dependency.
    - Cost: the file lives with whoever runs the scan, and anyone who can edit it can silence the exit code until the expiry. Reviewing it like code (in the same repo, through pull requests) is the control. SARIF marks accepted results with an external suppression, and a viewer may hide those by default.
 
+8. **A diff calls a finding fixed only if the newer scan could have seen it.**
+   - Why: a finding can vanish because a file wasn't collected, a rule was skipped or a region was left out. Reporting that as fixed would tell a client a problem is gone when nobody looked. Those cases are "not checked now", with the reason.
+   - Cost: a region is read from the resource ARN, and IAM and S3 ARNs have none, so those are judged by their rule alone. Ids aren't promised across versions that rename a rule or key, so when the two reports come from different versions the diff says so instead of guessing.
+
 ## Evaluation
 
 - **Rules, dev fixtures:** synthetic exports, each with the findings it should produce, written alongside the rules.
