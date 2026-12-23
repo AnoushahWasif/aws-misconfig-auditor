@@ -11,6 +11,10 @@ from enum import Enum
 
 from auditor.loader import Export
 
+# Rule ids are a short prefix and a number: IAM-004, S3-001. Finding ids add 12 hex characters.
+RULE_ID = r"[A-Z][A-Z0-9]{1,4}-\d{3}"
+FINDING_ID = RULE_ID + r"-[0-9a-f]{12}"
+
 
 class Severity(Enum):
     CRITICAL = "critical"

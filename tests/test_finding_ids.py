@@ -1,5 +1,6 @@
 import re
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -139,3 +140,16 @@ def test_no_rule_repeats_an_id_on_any_export_in_the_repo(tmp_path: Path) -> None
             except NotChecked:
                 continue
             assert len(ids) == len(set(ids)), f"{check.rule.id} repeats an id on {name}"
+
+
+def test_every_rule_id_and_its_finding_ids_pass_the_file_readers() -> None:
+    # S3-001 has a digit in its prefix; the first id pattern in risks.py and diff.py refused it.
+    from auditor.diff import ReportFinding
+    from auditor.risks import AcceptedRisk
+
+    for rule in RULES.values():
+        f = finding(rule.id, key="")
+        AcceptedRisk(
+            id=f.id, rule=rule.id, resource=ALICE, reason="r", owner="o", expires=date(2027, 1, 1)
+        )
+        ReportFinding(id=f.id, rule=rule.id, title="t", level="low", resource=ALICE, detail="d")

@@ -12,6 +12,8 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
+from auditor.findings import FINDING_ID, RULE_ID
+
 MAX_BYTES = 50_000_000
 MAX_FINDINGS = 100_000
 
@@ -32,8 +34,8 @@ class Acceptance(_Model):
 
 
 class ReportFinding(_Model):
-    id: str = Field(pattern=r"^[A-Z]{2,5}-\d{3}-[0-9a-f]{12}$")
-    rule: str = Field(pattern=r"^[A-Z]{2,5}-\d{3}$")
+    id: str = Field(pattern=f"^{FINDING_ID}$")
+    rule: str = Field(pattern=f"^{RULE_ID}$")
     title: str
     level: Literal["critical", "high", "medium", "low"]
     resource: str
