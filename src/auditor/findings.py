@@ -4,6 +4,7 @@ A rule that can't run, because its file is missing or the export can't answer th
 listed as not checked. It never passes quietly.
 """
 
+import hashlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import Enum
@@ -49,10 +50,20 @@ class Finding:
     needs_review: bool = False
     # Set when this finding is more or less severe than the rule's usual level.
     severity: Severity | None = None
+    # Tells apart findings of one rule on one resource, such as "access_key_2". Empty when a rule
+    # reports a resource at most once. Never put ages, counts or prose here: the id must not
+    # change between runs while the problem stays the same.
+    key: str = ""
 
     @property
     def level(self) -> Severity:
         return self.severity or self.rule.severity
+
+    @property
+    def id(self) -> str:
+        """Same problem, same id, on every run: what accepted risks and diffs match on."""
+        digest = hashlib.sha256(f"{self.rule.id}\n{self.resource}\n{self.key}".encode())
+        return f"{self.rule.id}-{digest.hexdigest()[:12]}"
 
 
 class NotChecked(Exception):
@@ -93,5 +104,18 @@ def run_checks(export: Export, checks: Iterable[Check]) -> ScanResult:
             findings.extend(check.run(export))
         except NotChecked as e:
             not_checked.append(Skipped(check.rule, str(e)))
-    findings.sort(key=lambda f: (f.level.rank, f.rule.id, f.resource))
-    return ScanResult(findings, not_checked)
+    findings.sort(key=lambda f: (f.level.rank, f.rule.id, f.resource, f.key))
+    return ScanResult(_one_per_id(findings), not_checked)
+
+
+def _one_per_id(findings: list[Finding]) -> list[Finding]:
+    """Same id means same rule, resource and key: the same problem. An export can repeat a row
+    (two trust principals from one account, a duplicated credential report line), so keep the
+    first, which the sort makes the most severe, instead of failing the scan."""
+    seen: set[str] = set()
+    kept = []
+    for finding in findings:
+        if finding.id not in seen:
+            seen.add(finding.id)
+            kept.append(finding)
+    return kept

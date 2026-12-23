@@ -116,6 +116,7 @@ def root_access_key(export: Export) -> Iterator[Finding]:
             rule=ROOT_ACCESS_KEY,
             resource=root.arn,
             detail=f"Root access key {number} is active.",
+            key=f"access_key_{number}",
             evidence={
                 f"access_key_{number}_active": "true",
                 f"access_key_{number}_last_rotated": _date(rotated),
@@ -163,6 +164,7 @@ def old_access_key(export: Export) -> Iterator[Finding]:
                 rule=OLD_ACCESS_KEY,
                 resource=row.arn,
                 detail=f"{row.user}'s access key {number} was last rotated {days} days ago.",
+                key=f"access_key_{number}",
                 evidence={f"access_key_{number}_last_rotated": _date(rotated)},
             )
 
@@ -193,6 +195,7 @@ def unused_credential(export: Export) -> Iterator[Finding]:
                 rule=UNUSED_CREDENTIAL,
                 resource=row.arn,
                 detail=f"{row.user}'s console password {how(row.password_last_used, days)}.",
+                key="password",
                 evidence={
                     "password_last_used": _date(row.password_last_used),
                     "password_last_changed": _date(row.password_last_changed),
@@ -206,6 +209,7 @@ def unused_credential(export: Export) -> Iterator[Finding]:
                     rule=UNUSED_CREDENTIAL,
                     resource=row.arn,
                     detail=f"{row.user}'s access key {number} {how(used, days)}.",
+                    key=f"access_key_{number}",
                     evidence={
                         f"access_key_{number}_last_used_date": _date(used),
                         f"access_key_{number}_last_rotated": _date(rotated),

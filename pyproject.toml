@@ -43,6 +43,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S"]
 "tests/**" = ["S101"]
 # Credential report column names like password_enabled, not passwords.
 "tests/test_credential_rules.py" = ["S101", "S105", "S106"]
+"tests/test_finding_ids.py" = ["S101", "S106"]
 
 [tool.mypy]
 strict = true

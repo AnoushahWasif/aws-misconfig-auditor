@@ -167,6 +167,7 @@ def unreadable(export: Export) -> Iterator[Finding]:
                 resource=p.arn,
                 detail=f"Part of {p.kind} {p.name}'s permissions couldn't be read.",
                 evidence={"problem": problem.text},
+                key=problem.where,
                 needs_review=True,
             )
 
