@@ -10,7 +10,7 @@ The [demo report](examples/demo/report/report.md) is what it writes for a made-u
 ## Features
 
 - `auditor collect`: read-only boto3 calls against one account, with an explicit profile and a check of the account id before any settings are read. It writes JSON files and a manifest with a sha256 for each.
-- `auditor scan`: works on the export alone, with no AWS access. It writes `report.md`, `report.json` and `report.sarif` (for GitHub code scanning), and `--fail-on` sets the exit code for CI.
+- `auditor scan`: works on the export alone, with no AWS access. It writes `report.md`, `report.json` and `report.sarif` (for GitHub code scanning), and `--fail-on` sets the exit code for CI. Every finding has an id that stays the same between scans while the problem does, such as `IAM-004-de2c7cc9e6d8`.
 - A small IAM policy engine: `*` and `?` wildcards, `NotAction`, `NotResource` and explicit `Deny`. Statements with a condition it can't evaluate are reported as "needs review", not dropped.
 - `--explain`: one finding at a time goes to local Ollama, and only that finding's evidence is sent. Every ARN, account id, key id and resource name in the answer must appear in the evidence, and an answer that calls the finding safe is refused. Otherwise the rule's own text is used.
 - Every report lists what wasn't checked: missing files, regions not collected, and the fact that SCPs and permission boundaries aren't evaluated.
