@@ -89,6 +89,13 @@ def test_report_has_header_summary_and_findings(tmp_path: Path) -> None:
     assert f"`arn:aws:iam::{ACCOUNT}:user/alice`" in out
 
 
+def test_each_finding_shows_its_id_to_copy(tmp_path: Path) -> None:
+    report = _report(tmp_path)
+    out = to_markdown(report)
+    for finding in report.findings:
+        assert f"  - id: `{finding.id}`" in out
+
+
 def test_findings_of_one_rule_share_its_why_and_fix(tmp_path: Path) -> None:
     files = valid_files()
     users = files["iam/authorization_details.json"]["UserDetailList"]

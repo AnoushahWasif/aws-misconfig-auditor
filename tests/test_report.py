@@ -58,6 +58,15 @@ def test_json_lists_findings_in_scan_order_with_rule_text(tmp_path: Path) -> Non
     assert isinstance(first["evidence"], dict)
 
 
+def test_json_gives_each_finding_its_stable_id(tmp_path: Path) -> None:
+    export = load_export(write_export(tmp_path / "export"))
+    findings = run_checks(export, ALL_CHECKS).findings
+    data = json.loads(to_json(build(export, run_checks(export, ALL_CHECKS), ALL_CHECKS, NOW)))
+    assert [f["id"] for f in data["findings"]] == [f.id for f in findings]
+    assert len({f["id"] for f in data["findings"]}) == len(findings)
+    assert list(data["findings"][0])[0] == "id"
+
+
 def test_json_counts_every_level_even_when_zero(tmp_path: Path) -> None:
     summary = _json(tmp_path)["summary"]
     assert summary["findings"] == 3

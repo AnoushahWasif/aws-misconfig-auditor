@@ -67,6 +67,7 @@ def _finding(finding: Finding, explanation: Explanation | None) -> list[str]:
     ]
     for key, value in finding.evidence.items():
         lines.append(f"  - {text(key)}: {code(value)}")
+    lines.append(f"  - id: {code(finding.id)}")
     if explanation is not None and explanation.source == "model":
         lines.append(f"  - Explanation: {text(explanation.summary)} {text(explanation.impact)}")
         for n, step in enumerate(explanation.steps, 1):
