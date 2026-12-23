@@ -11,6 +11,7 @@ from auditor import __version__
 from auditor.findings import Finding, Rule, Severity
 from auditor.loader import MANIFEST
 from auditor.report import SCOPE_NOTE, Report
+from auditor.risks import AcceptedRisk
 
 SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFORMATION_URI = "https://github.com/AnoushahWasif/aws-misconfig-auditor"
@@ -62,12 +63,14 @@ def _rule(rule: Rule) -> dict[str, Any]:
     }
 
 
-def _result(finding: Finding, rule_index: int) -> dict[str, Any]:
+def _result(
+    finding: Finding, rule_index: int, accepted: AcceptedRisk | None = None
+) -> dict[str, Any]:
     text = message(finding.detail)
     if finding.needs_review:
         text += " Needs review."
     source = finding.rule.needs[0] if finding.rule.needs else MANIFEST
-    return {
+    result: dict[str, Any] = {
         "ruleId": finding.rule.id,
         "ruleIndex": rule_index,
         "level": _LEVEL[finding.level],
@@ -88,13 +91,28 @@ def _result(finding: Finding, rule_index: int) -> dict[str, Any]:
             "evidence": dict(finding.evidence),
         },
     }
+    if accepted is not None:
+        # Spec 3.35: an external suppression, accepted, so viewers can show it as dismissed. An
+        # expired entry gives no suppression and the result is active again.
+        result["suppressions"] = [
+            {
+                "kind": "external",
+                "status": "accepted",
+                "justification": f"{accepted.reason} Owner: {accepted.owner}. "
+                f"Accepted until {accepted.expires.isoformat()}.",
+            }
+        ]
+    return result
 
 
 def to_sarif(report: Report) -> str:
     rules = report.rules
     index = {rule.id: i for i, rule in enumerate(rules)}
 
-    results = [_result(finding, index[finding.rule.id]) for finding in report.findings]
+    results = [
+        _result(finding, index[finding.rule.id], report.accepted(finding))
+        for finding in report.findings
+    ]
 
     notifications = [
         {

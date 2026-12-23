@@ -83,7 +83,7 @@ def test_report_has_header_summary_and_findings(tmp_path: Path) -> None:
     assert "| High | 1 |" in out
     assert "| Medium | 2 |" in out
     assert "| Critical | 0 |" in out
-    assert "3 findings, 0 needing review\\." in out
+    assert "3 findings, 0 needing review, 0 accepted\\." in out
     assert "SCPs and permission boundaries" in _unescape(out)
     assert out.index("### IAM\\-003") < out.index("### IAM\\-004") < out.index("### IAM\\-005")
     assert f"`arn:aws:iam::{ACCOUNT}:user/alice`" in out

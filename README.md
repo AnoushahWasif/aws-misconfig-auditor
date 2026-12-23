@@ -11,6 +11,7 @@ The [demo report](examples/demo/report/report.md) is what it writes for a made-u
 
 - `auditor collect`: read-only boto3 calls against one account, with an explicit profile and a check of the account id before any settings are read. It writes JSON files and a manifest with a sha256 for each.
 - `auditor scan`: works on the export alone, with no AWS access. It writes `report.md`, `report.json` and `report.sarif` (for GitHub code scanning), and `--fail-on` sets the exit code for CI. Every finding has an id that stays the same between scans while the problem does, such as `IAM-004-de2c7cc9e6d8`.
+- `--accepted-risks accepted-risks.toml`: findings someone has accepted, each with a reason, an owner and an expiry date. An accepted finding stays in every report, marked as accepted (a SARIF suppression), and doesn't fail the scan. On its expiry date it fails again. An entry whose id no longer matches any finding is listed as stale, never dropped.
 - A small IAM policy engine: `*` and `?` wildcards, `NotAction`, `NotResource` and explicit `Deny`. Statements with a condition it can't evaluate are reported as "needs review", not dropped.
 - `--explain`: one finding at a time goes to local Ollama, and only that finding's evidence is sent. Every ARN, account id, key id and resource name in the answer must appear in the evidence, and an answer that calls the finding safe is refused. Otherwise the rule's own text is used.
 - Every report lists what wasn't checked: missing files, regions not collected, and the fact that SCPs and permission boundaries aren't evaluated.
@@ -56,7 +57,19 @@ uv run auditor scan exports/acme --report reports/acme --explain
 
 `collect` prints the account id and asks before reading any settings; `--expect-account 123456789012` replaces the question in scripts. The default profile is never used. `--explain` needs [Ollama](https://ollama.com) running with `qwen2.5-coder:7b` pulled. It refuses a non-local `--ollama-url` unless you pass `--allow-remote-llm`, since the evidence names real resources.
 
-`scan` exit codes: 0 when nothing is at or above `--fail-on` (default `low`), 1 when something is, 2 for bad arguments or an export that can't be read.
+`scan` exit codes: 0 when nothing is at or above `--fail-on` (default `low`), 1 when something is, 2 for bad arguments, an export that can't be read or a bad accepted-risks file. Accepted findings don't count toward `--fail-on` until they expire.
+
+An accepted-risks file looks like this (ids come from `report.json`):
+
+```toml
+[[risk]]
+id = "IAM-004-de2c7cc9e6d8"
+rule = "IAM-004"
+resource = "arn:aws:iam::210987654321:user/dev-alice"
+reason = "Key used by a legacy build job; removed when it moves to OIDC in Q2."
+owner = "platform team"
+expires = 2027-03-31
+```
 
 [examples/aws-audit.yml](examples/aws-audit.yml) is a weekly GitHub Actions audit that signs in with OIDC to a read-only role and uploads the SARIF. Use it in a private repository: the report names users, roles, buckets and open ports.
 
@@ -115,6 +128,7 @@ The report is left as the tool wrote it. That's what the explanations are: a rea
 - **The explainer's checks catch wrong identifiers and "it's safe" claims, not wrong advice.** The three demo mistakes above passed. Treat every fix as something to review.
 - **The prompt-injection result is small**: one model, one wording, 8 prompts. "None followed" isn't "none will".
 - **An export can't prove where it came from.** The manifest hashes catch damage, not a forged export.
+- **Anyone who can edit the accepted-risks file can quiet the exit code** until each entry expires. Keep it in a repository and review changes to it like code.
 - **The credential report can be up to 4 hours old** when it's collected, and an export is a snapshot that goes stale. The report shows the export's age.
 
 ## Project structure

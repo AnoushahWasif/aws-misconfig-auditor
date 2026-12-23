@@ -13,6 +13,7 @@ from auditor import __version__
 from auditor.explainer import Explanation
 from auditor.findings import Finding, Rule
 from auditor.report import SCOPE_NOTE, Report
+from auditor.risks import AcceptedRisk, Status
 
 _PUNCTUATION = frozenset(string.punctuation)
 _BACKTICKS = re.compile(r"`+")
@@ -59,12 +60,19 @@ def _by_rule(
     return list(groups.values())
 
 
-def _finding(finding: Finding, explanation: Explanation | None) -> list[str]:
+def _finding(
+    finding: Finding, explanation: Explanation | None, accepted: AcceptedRisk | None = None
+) -> list[str]:
     review = " " + text("Needs review.") if finding.needs_review else ""
     lines = [
         f"- **{finding.level.value.capitalize()}** {code(finding.resource)}: "
         f"{text(finding.detail)}{review}"
     ]
+    if accepted is not None:
+        lines.append(
+            f"  - **Accepted** until {text(accepted.expires.isoformat())} by "
+            f"{text(accepted.owner)}: {text(accepted.reason)}"
+        )
     for key, value in finding.evidence.items():
         lines.append(f"  - {text(key)}: {code(value)}")
     lines.append(f"  - id: {code(finding.id)}")
@@ -94,6 +102,36 @@ def _explainer_lines(report: Report) -> list[str]:
     return lines
 
 
+_STATUS = {
+    Status.ACCEPTED: "Accepted",
+    Status.EXPIRED: "Expired, so its finding counts again",
+    Status.STALE: "Stale: no finding has this id",
+    Status.MISMATCH: "Mismatch: the id belongs to a finding on another resource",
+}
+
+
+def _risk_lines(report: Report) -> list[str]:
+    if report.risks is None:
+        return []
+    source = f" from {code(report.risks_file)}" if report.risks_file else ""
+    lines = ["## Accepted risks", "", f"Every entry{source}, whether or not it matched\\.", ""]
+    if not report.risks.outcomes:
+        lines += ["The file has no entries\\.", ""]
+    for outcome in report.risks.outcomes:
+        risk = outcome.risk
+        lines += [
+            f"- **{text(_STATUS[outcome.status])}** {code(risk.id)} on {code(risk.resource)}",
+            f"  - Owner {text(risk.owner)}, expires {text(risk.expires.isoformat())}: "
+            f"{text(risk.reason)}",
+        ]
+        if outcome.status is Status.STALE and outcome.finding_id:
+            lines.append(
+                f"  - The same rule and resource now have {code(outcome.finding_id)}\\. "
+                "Check it's the same problem and update the id\\."
+            )
+    return [*lines, ""]
+
+
 def to_markdown(report: Report) -> str:
     manifest = report.manifest
     lines = [
@@ -117,9 +155,10 @@ def to_markdown(report: Report) -> str:
     for severity, count in report.counts().items():
         lines.append(f"| {severity.value.capitalize()} | {count} |")
     needs_review = sum(finding.needs_review for finding in report.findings)
+    accepted = sum(report.accepted(finding) is not None for finding in report.findings)
     lines += [
         "",
-        f"{len(report.findings)} findings, {needs_review} needing review\\. "
+        f"{len(report.findings)} findings, {needs_review} needing review, {accepted} accepted\\. "
         f"{len(report.rules) - len(report.not_checked)} of {len(report.rules)} rules ran\\.",
         "",
         "## Findings",
@@ -140,8 +179,9 @@ def to_markdown(report: Report) -> str:
             "",
         ]
         for finding, explanation in findings:
-            lines += _finding(finding, explanation)
+            lines += _finding(finding, explanation, report.accepted(finding))
         lines.append("")
+    lines += _risk_lines(report)
     if report.not_checked:
         lines += ["## Rules not checked", ""]
         for skipped in report.not_checked:

@@ -22,6 +22,8 @@ from auditor.loader import ExportError, load_export
 from auditor.ollama import DEFAULT_URL, Ollama, OllamaError
 from auditor.output import write
 from auditor.report import SCOPE_NOTE, build
+from auditor.risks import Applied, RiskFileError, Status, apply
+from auditor.risks import load as load_risks
 from auditor.rules import ALL_CHECKS
 
 app = typer.Typer(
@@ -149,11 +151,39 @@ class FailOn(Enum):
     NONE = "none"
 
 
-def _failing(findings: list[Finding], fail_on: FailOn) -> list[Finding]:
+def _failing(
+    findings: list[Finding], fail_on: FailOn, risks: Applied | None = None
+) -> list[Finding]:
     if fail_on is FailOn.NONE:
         return []
     threshold = Severity(fail_on.value).rank
-    return [finding for finding in findings if finding.level.rank <= threshold]
+    return [
+        finding
+        for finding in findings
+        if finding.level.rank <= threshold and not (risks and risks.acceptance(finding))
+    ]
+
+
+_NOT_ACCEPTED = {
+    Status.EXPIRED: "expired {expires}, so its finding counts again",
+    Status.STALE: "no finding has this id any more",
+    Status.MISMATCH: "the id belongs to a finding on another resource, so nothing is accepted",
+}
+
+
+def _show_risks(applied: Applied, name: str) -> None:
+    counts = ", ".join(f"{applied.count(status)} {status.value}" for status in Status)
+    typer.echo(f"Accepted risks from {_safe(name)}: {counts}")
+    for outcome in applied.outcomes:
+        if outcome.status is Status.ACCEPTED:
+            continue
+        risk = outcome.risk
+        why = _NOT_ACCEPTED[outcome.status].format(expires=risk.expires.isoformat())
+        typer.echo(f"  {risk.id} ({_safe(risk.owner)}): {why}")
+        if outcome.status is Status.STALE and outcome.finding_id:
+            typer.echo(
+                f"    same rule and resource now have {outcome.finding_id}; check and update"
+            )
 
 
 def _explain(
@@ -222,6 +252,14 @@ def scan(
     explain_timeout: Annotated[
         float, typer.Option(min=1, help="Seconds to wait for the model on one finding.")
     ] = 120,
+    accepted_risks: Annotated[
+        Path | None,
+        typer.Option(
+            dir_okay=False,
+            help="TOML file of findings accepted until a date. They stay in the reports, marked "
+            "as accepted, and don't fail the scan until they expire.",
+        ),
+    ] = None,
 ) -> None:
     """Check an export folder for risky settings."""
     client = None
@@ -236,6 +274,12 @@ def scan(
         export = load_export(export_dir)
     except ExportError as e:
         _fail(str(e))
+    risks = None
+    if accepted_risks is not None:
+        try:
+            risks = load_risks(accepted_risks, [check.rule.id for check in ALL_CHECKS])
+        except RiskFileError as e:
+            _fail(f"accepted risks: {e}")
 
     manifest = export.manifest
     collected = manifest.collected_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -252,11 +296,15 @@ def scan(
         typer.echo("Every file loaded.")
 
     result = run_checks(export, ALL_CHECKS)
+    applied = apply(risks, result.findings, datetime.now(UTC).date()) if risks is not None else None
     typer.echo("")
     if result.findings:
         typer.echo(f"Findings ({len(result.findings)}):")
         for finding in result.findings:
             review = " [needs review]" if finding.needs_review else ""
+            accepted = applied.acceptance(finding) if applied else None
+            if accepted:
+                review += f" [accepted until {accepted.expires.isoformat()}]"
             level = finding.level.value.upper()
             typer.echo(f"  {level:<8} {finding.rule.id}  {_safe(finding.detail)}{review}")
             typer.echo(f"  {'':<8} {'':<7}  {_safe(finding.resource)}")
@@ -266,6 +314,8 @@ def scan(
         typer.echo(f"Rules not checked ({len(result.not_checked)}):")
         for skipped in result.not_checked:
             typer.echo(f"  {skipped.rule.id}: {_safe(skipped.reason)}")
+    if applied is not None and accepted_risks is not None:
+        _show_risks(applied, accepted_risks.name)
     typer.echo(SCOPE_NOTE)
 
     explanations, run = None, None
@@ -273,7 +323,16 @@ def scan(
         explanations, run = _explain(result.findings, client, model, explain_limit)
 
     if report is not None:
-        built = build(export, result, ALL_CHECKS, datetime.now(UTC), explanations, run)
+        built = build(
+            export,
+            result,
+            ALL_CHECKS,
+            datetime.now(UTC),
+            explanations,
+            run,
+            applied,
+            accepted_risks.name if accepted_risks else None,
+        )
         try:
             written = write(built, report)
         except OSError as e:
@@ -281,7 +340,12 @@ def scan(
         for path in written:
             typer.echo(f"Wrote {path}")
 
-    failing = _failing(result.findings, fail_on)
+    failing = _failing(result.findings, fail_on, applied)
+    not_counted = len(_failing(result.findings, fail_on)) - len(failing)
+    if not_counted:
+        typer.echo(
+            f"{not_counted} findings at {fail_on.value} or above are accepted, so not counted."
+        )
     if failing:
         typer.echo(f"{len(failing)} findings at {fail_on.value} or above, so exit code 1.")
         raise typer.Exit(1)
