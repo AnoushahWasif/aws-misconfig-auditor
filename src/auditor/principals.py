@@ -16,12 +16,20 @@ SERVICE_LINKED_PATH = "/aws-service-role/"
 
 
 @dataclass(frozen=True)
+class Problem:
+    # Which policy or group couldn't be read. Finding ids use this, not the text: the text can
+    # carry a parser message that changes between versions.
+    where: str
+    text: str
+
+
+@dataclass(frozen=True)
 class Principal:
     kind: Literal["user", "role"]
     name: str
     arn: str
     policies: list[Policy] = field(default_factory=list)
-    problems: list[str] = field(default_factory=list)
+    problems: list[Problem] = field(default_factory=list)
 
 
 def principals(details: AuthorizationDetails) -> list[Principal]:
@@ -35,7 +43,7 @@ def principals(details: AuthorizationDetails) -> list[Principal]:
         for name in user.group_list:
             group = groups.get(name)
             if group is None:
-                p.problems.append(f"group {name} isn't in the export")
+                p.problems.append(Problem(f"group {name}", f"group {name} isn't in the export"))
             else:
                 owner = f"group {group.group_name}"
                 _add(p, owner, group.group_policy_list, group.attached_managed_policies, managed)
@@ -62,11 +70,11 @@ def _add(
         try:
             p.policies.append(parse_policy(item.policy_document, source))
         except PolicyError as e:
-            p.problems.append(f"{source}: {e}")
+            p.problems.append(Problem(source, f"{source}: {e}"))
     for link in attached:
         policy = managed.get(link.policy_arn, owner)
         if isinstance(policy, str):
-            p.problems.append(policy)
+            p.problems.append(Problem(f"{owner}, managed policy {link.policy_arn}", policy))
         else:
             p.policies.append(policy)
 

@@ -14,7 +14,8 @@ from auditor.loader import Export, Gap
 from auditor.models import Manifest
 
 # Bumped when a field is removed or changes meaning, so readers can refuse a shape they don't know.
-JSON_FORMAT = 1
+# 2: every finding has a stable "id" (rule, resource and key), for diffs and accepted risks.
+JSON_FORMAT = 2
 
 SCOPE_NOTE = (
     "Only identity policies were evaluated. SCPs and permission boundaries may block some of what "
@@ -64,6 +65,7 @@ def build(
 def _finding(finding: Finding, explanation: Explanation | None) -> dict[str, Any]:
     rule = finding.rule
     data = {
+        "id": finding.id,
         "rule": rule.id,
         "title": rule.title,
         "level": finding.level.value,

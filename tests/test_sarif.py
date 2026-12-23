@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -159,8 +160,8 @@ def test_fingerprints_tell_apart_two_findings_on_one_resource(tmp_path: Path) ->
     keys = [r for r in results if r["ruleId"] == "IAM-004"]
     assert len(keys) == 2
     hashes = [r["partialFingerprints"]["primaryLocationLineHash"] for r in keys]
-    assert hashes[0].split(":")[0] == hashes[1].split(":")[0]
-    assert [h.split(":")[1] for h in hashes] == ["1", "2"]
+    assert hashes[0] != hashes[1]
+    assert all(re.fullmatch(r"IAM-004-[0-9a-f]{12}", h) for h in hashes)
 
 
 def test_not_checked_and_gaps_become_notifications(tmp_path: Path) -> None:

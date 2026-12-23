@@ -105,6 +105,7 @@ def open_trust(export: Export) -> Iterator[Finding]:
                     },
                     needs_review=review,
                     severity=severity,
+                    key=f"statement {statement.index}: {what}",
                 )
 
 

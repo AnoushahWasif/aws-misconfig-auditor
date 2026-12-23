@@ -7,7 +7,7 @@ from exports import ACCOUNT, valid_files, write_export
 from auditor.findings import Finding, run_checks
 from auditor.loader import AUTHORIZATION_DETAILS, load_export
 from auditor.models import AuthorizationDetails
-from auditor.principals import principals
+from auditor.principals import Problem, principals
 from auditor.rules.policies import CHECKS
 
 ADMIN_ARN = "arn:aws:iam::aws:policy/AdministratorAccess"
@@ -148,9 +148,15 @@ def test_problems_are_collected_not_raised() -> None:
     [bob] = principals(parsed)
     assert bob.policies == []
     assert bob.problems == [
-        "user bob, inline policy bad: Statement isn't an object or a list",
-        f"user bob: managed policy {ADMIN_ARN} isn't in the export",
-        "group gone isn't in the export",
+        Problem(
+            "user bob, inline policy bad",
+            "user bob, inline policy bad: Statement isn't an object or a list",
+        ),
+        Problem(
+            f"user bob, managed policy {ADMIN_ARN}",
+            f"user bob: managed policy {ADMIN_ARN} isn't in the export",
+        ),
+        Problem("group gone", "group gone isn't in the export"),
     ]
 
 
@@ -177,7 +183,9 @@ def test_missing_default_version_is_a_problem() -> None:
         )
     )
     [role] = principals(parsed)
-    assert role.problems == [f"role app: managed policy {arn} has no default version in the export"]
+    assert [problem.text for problem in role.problems] == [
+        f"role app: managed policy {arn} has no default version in the export"
+    ]
 
 
 def test_service_linked_roles_are_skipped() -> None:

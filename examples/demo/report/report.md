@@ -31,6 +31,7 @@ Rule severity critical\. CIS AWS Foundations v5\.0\.0: 1\.4\.
 
 - **Critical** `arn:aws:iam::210987654321:root`: The root user has no MFA device\.
   - mfa\_active: `false`
+  - id: `IAM-002-6b4a16116fbd`
   - Explanation: The root user does not have Multi\-Factor Authentication \(MFA\) enabled\, which allows full control of the account with just the root password\. An attacker could gain full access to the AWS account using only the root password\.
     1. Log in to the AWS Management Console as the root user\.
     2. Navigate to the IAM service\.
@@ -49,6 +50,7 @@ Rule severity high\. CIS AWS Foundations v5\.0\.0: 3\.1\.
 
 - **High** `arn:aws:iam::210987654321:root`: No multi\-region trail is logging\, so API calls in some or all regions go unrecorded\.
   - arn\:aws\:cloudtrail\:eu\-west\-1\:210987654321\:trail\/eu\-only: `only eu-west-1, logging`
+  - id: `CT-001-d1a31dcf4f77`
   - Explanation: The AWS account is not using a multi\-region CloudTrail trail\, which means API calls in some or all regions are not being recorded\. An attacker could perform actions without leaving a trace\, making it difficult to investigate and respond to potential breaches\. Additionally\, activity in unused regions goes unnoticed\.
     1. Create a new multi\-region CloudTrail trail that logs read and write management events to an S3 bucket in a separate\, locked\-down account\.
     2. Ensure that the S3 bucket is properly configured with appropriate access controls and encryption\.
@@ -69,6 +71,7 @@ Rule severity high\. CIS AWS Foundations v5\.0\.0: 1\.9\.
   - password\_enabled: `true`
   - mfa\_active: `false`
   - password\_last\_used: `2026-12-15`
+  - id: `IAM-003-3e1e4a8d414b`
   - Explanation: The user \'dev\-alice\' can sign in to the AWS Management Console using only a password without Multi\-Factor Authentication \(MFA\)\. An attacker could potentially gain unauthorized access to \'dev\-alice\'s\' AWS account by compromising their password\.
     1. Enable MFA for the user \'dev\-alice\' in the AWS Management Console\.
     2. Verify that MFA is enabled by checking the user\'s MFA status in the IAM console\.
@@ -87,6 +90,7 @@ Rule severity high\.
 
 - **High** `arn:aws:iam::210987654321:role/break-glass-admin`: Role break\-glass\-admin is allowed every action on every resource\.
   - allowed by: `role break-glass-admin, inline policy everything, statement 1`
+  - id: `IAM-006-8b6c034d5b25`
   - Explanation: The role \'break\-glass\-admin\' has a policy granting full access to all actions on all resources\. An attacker could delete or modify any resource in the account\, including critical infrastructure and audit logs\.
     1. Review the policy attached to the role \'break\-glass\-admin\'\.
     2. Identify which actions and resources are actually needed for the role\'s responsibilities\.
@@ -106,6 +110,7 @@ Rule severity high\.
 - **High** `arn:aws:iam::210987654321:user/ci-deploy`: User ci\-deploy has 2 way\(s\) to raise its own permissions\.
   - iam\:PassRole \+ lambda\:CreateFunction \+ lambda\:InvokeFunction: `user ci-deploy, inline policy deploy-functions, statement 2 (PassAnyRole); user ci-deploy, inline policy deploy-functions, statement 1 (Deploy)`
   - lambda\:UpdateFunctionCode: `user ci-deploy, inline policy deploy-functions, statement 1 (Deploy)`
+  - id: `IAM-007-28d43fec6fbe`
   - Explanation: The user \'ci\-deploy\' has permissions that allow it to raise its own permissions by passing roles\, creating functions\, and invoking them\. An attacker could use these permissions to escalate their privileges\, potentially gaining full administrative access to the AWS account\.
     1. Review the inline policy \'deploy\-functions\' attached to the user \'ci\-deploy\'\.
     2. Identify and remove the statements granting \'iam\:PassRole\'\, \'lambda\:CreateFunction\'\, \'lambda\:InvokeFunction\'\, and \'lambda\:UpdateFunctionCode\'\.
@@ -125,6 +130,7 @@ Rule severity high\.
 - **High** `arn:aws:iam::210987654321:role/github-deploy`: Role github\-deploy can be assumed by any GitHub repository\: the condition has no \:sub key\.
   - trust policy statement 1: `any GitHub repository: the condition has no :sub key`
   - condition: `yes`
+  - id: `IAM-009-561dda26b426`
   - Explanation: The role \'github\-deploy\' can be assumed by any GitHub repository due to the lack of a \'\:sub\' key in the condition\. An attacker could gain unauthorized access to resources by assuming this role\, potentially compromising the security of the AWS account\.
     1. Edit the trust policy of the \'github\-deploy\' role\.
     2. Add a \'\:sub\' key to the condition to restrict access to specific GitHub repositories\.
@@ -143,6 +149,7 @@ Rule severity high\. CIS AWS Foundations v5\.0\.0: 5\.3 \(IPv4\)\, 5\.4 \(IPv6\)
 
 - **High** `arn:aws:ec2:eu-west-1:210987654321:security-group/sg-0demo00000000001`: Security group sg\-0demo00000000001 in eu\-west\-1 opens SSH \(22\) to the internet\.
   - rule 1: `tcp 22 from 0.0.0.0/0`
+  - id: `NET-001-ff8d252c6746`
   - Explanation: The security group allows SSH access from the internet\. An attacker could gain unauthorized access to the EC2 instance via SSH\.
     1. Remove the 0\.0\.0\.0\/0 rule from the security group\.
     2. Consider using Systems Manager Session Manager or EC2 Instance Connect for remote access\.
@@ -161,6 +168,7 @@ Rule severity high\.
 
 - **High** `arn:aws:ec2:eu-west-1:210987654321:security-group/sg-0demo00000000002`: Security group sg\-0demo00000000002 in eu\-west\-1 opens PostgreSQL \(5432\) to the internet\.
   - rule 1: `tcp 5432 from 0.0.0.0/0`
+  - id: `NET-003-b73ad4fbadf1`
   - Explanation: The security group sg\-0demo00000000002 allows inbound traffic on port 5432 \(PostgreSQL\) from the internet\. An attacker could potentially gain access to the PostgreSQL database\, leading to data theft\, manipulation\, or complete compromise of the database\.
     1. Remove the rule allowing inbound traffic on port 5432 from 0\.0\.0\.0\/0\.
     2. Configure the security group to allow inbound traffic on port 5432 only from trusted IP addresses or IP ranges\.
@@ -182,6 +190,7 @@ Rule severity high\. CIS AWS Foundations v5\.0\.0: 2\.1\.4\.
   - ignore\_public\_acls: `true`
   - block\_public\_policy: `false`
   - restrict\_public\_buckets: `false`
+  - id: `S3-001-2c57cb70e754`
   - Explanation: The account\-level Block Public Access settings are not fully enabled\, leaving the account vulnerable to accidental public exposure of data\. An attacker could potentially make data publicly accessible through S3 buckets\, leading to data breaches or unauthorized access\.
     1. Log in to the AWS Management Console\.
     2. Navigate to the S3 service\.
@@ -201,6 +210,7 @@ Rule severity high\.
 - **High** `arn:aws:s3:::acme-public-assets`: Bucket acme\-public\-assets\'s policy lets anyone read from it\.
   - statement 1 \(PublicRead\): `s3:GetObject`
   - RestrictPublicBuckets: `off`
+  - id: `S3-002-f8c01ba3ba12`
   - Explanation: The S3 bucket \'acme\-public\-assets\' has a policy that allows anyone to read from it\. An attacker could read any files stored in the bucket\, potentially exposing sensitive information\.
     1. Log in to the AWS Management Console\.
     2. Navigate to the S3 service\.
@@ -219,6 +229,7 @@ Rule severity medium\. CIS AWS Foundations v5\.0\.0: 3\.2\.
 
 - **Medium** `arn:aws:cloudtrail:eu-west-1:210987654321:trail/eu-only`: Trail eu\-only doesn\'t validate its log files\.
   - LogFileValidationEnabled: `false`
+  - id: `CT-002-02c385f039a6`
   - Explanation: The CloudTrail trail \'eu\-only\' is not validating its log files\, which could allow an attacker to tamper with logs without detection\. An attacker could edit or delete log files\, making it impossible to verify the integrity and authenticity of the logs\.
     1. Log in to the AWS Management Console\.
     2. Navigate to the CloudTrail service\.
@@ -236,6 +247,7 @@ Rule severity medium\. CIS AWS Foundations v5\.0\.0: 1\.13\.
 
 - **Medium** `arn:aws:iam::210987654321:user/dev-alice`: dev\-alice\'s access key 1 was last rotated 259 days ago\.
   - access\_key\_1\_last\_rotated: `2026-04-02`
+  - id: `IAM-004-de2c7cc9e6d8`
   - Explanation: dev\-alice\'s access key 1 has not been rotated in 259 days\. An attacker could use this key to perform actions in the AWS account until it is rotated or deleted\.
     1. Create a new access key for dev\-alice\.
     2. Update any services or scripts that use the old key to use the new key\.
@@ -244,6 +256,7 @@ Rule severity medium\. CIS AWS Foundations v5\.0\.0: 1\.13\.
     5. Consider replacing the key with an IAM role for better security\.
 - **Medium** `arn:aws:iam::210987654321:user/old-reporting`: old\-reporting\'s access key 1 was last rotated 107 days ago\.
   - access\_key\_1\_last\_rotated: `2026-09-01`
+  - id: `IAM-004-fcf0a839e5a3`
   - Explanation: The IAM user \'old\-reporting\' has an access key that has not been rotated in 90 days\. An attacker could use this unrotated access key to perform actions in the AWS account\, potentially leading to unauthorized access and data breaches\.
     1. Create a new access key for \'old\-reporting\'\.
     2. Update any scripts\, applications\, or services that use the old access key to use the new one\.
@@ -262,6 +275,7 @@ Rule severity medium\. CIS AWS Foundations v5\.0\.0: 1\.11\.
 - **Medium** `arn:aws:iam::210987654321:user/old-reporting`: old\-reporting\'s access key 1 was last used 107 days ago\.
   - access\_key\_1\_last\_used\_date: `2026-08-01`
   - access\_key\_1\_last\_rotated: `2026-09-01`
+  - id: `IAM-005-9e693ae39493`
   - Explanation: The IAM user \'old\-reporting\' has an unused access key that has not been rotated in over a month\. An attacker could potentially use this unused access key to gain unauthorized access to the AWS account\.
     1. Review the access key usage for \'old\-reporting\' to determine if it is still needed\.
     2. If the access key is no longer needed\, deactivate it immediately\.

@@ -4,7 +4,6 @@ Findings are about cloud resources, not lines of code, so each result points at 
 came from and names the resource as a logical location.
 """
 
-import hashlib
 import json
 from typing import Any
 
@@ -63,14 +62,7 @@ def _rule(rule: Rule) -> dict[str, Any]:
     }
 
 
-def _fingerprint(finding: Finding, occurrence: int) -> str:
-    # Built from the rule and resource only: the detail has ages in days, which change every run
-    # and would make GitHub open a new alert each time.
-    digest = hashlib.sha256(f"{finding.rule.id}\n{finding.resource}".encode()).hexdigest()
-    return f"{digest[:32]}:{occurrence}"
-
-
-def _result(finding: Finding, rule_index: int, occurrence: int) -> dict[str, Any]:
+def _result(finding: Finding, rule_index: int) -> dict[str, Any]:
     text = message(finding.detail)
     if finding.needs_review:
         text += " Needs review."
@@ -86,7 +78,9 @@ def _result(finding: Finding, rule_index: int, occurrence: int) -> dict[str, Any
                 "logicalLocations": [{"fullyQualifiedName": finding.resource, "kind": "resource"}],
             }
         ],
-        "partialFingerprints": {"primaryLocationLineHash": _fingerprint(finding, occurrence)},
+        # The finding id leaves out the detail, whose ages change every run, so GitHub keeps one
+        # alert per problem instead of opening a new one each scan.
+        "partialFingerprints": {"primaryLocationLineHash": finding.id},
         "properties": {
             "resource": finding.resource,
             "severity": finding.level.value,
@@ -100,12 +94,7 @@ def to_sarif(report: Report) -> str:
     rules = report.rules
     index = {rule.id: i for i, rule in enumerate(rules)}
 
-    seen: dict[tuple[str, str], int] = {}
-    results = []
-    for finding in report.findings:
-        key = (finding.rule.id, finding.resource)
-        seen[key] = seen.get(key, 0) + 1
-        results.append(_result(finding, index[finding.rule.id], seen[key]))
+    results = [_result(finding, index[finding.rule.id]) for finding in report.findings]
 
     notifications = [
         {
