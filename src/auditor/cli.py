@@ -16,6 +16,9 @@ from auditor.collector import (
     read_only_session,
     whoami,
 )
+from auditor.diff import Change, DiffError, compare
+from auditor.diff import read as read_report
+from auditor.diff_report import write as write_diff
 from auditor.explainer import Explanation, Run, explain_all, from_rule
 from auditor.findings import Finding, Severity, run_checks
 from auditor.loader import ExportError, load_export
@@ -349,3 +352,64 @@ def scan(
     if failing:
         typer.echo(f"{len(failing)} findings at {fail_on.value} or above, so exit code 1.")
         raise typer.Exit(1)
+
+
+@app.command()
+def diff(
+    old: Annotated[Path, typer.Argument(help="Older report.json, or the folder holding it.")],
+    new: Annotated[Path, typer.Argument(help="Newer report.json, or the folder holding it.")],
+    report: Annotated[
+        Path | None,
+        typer.Option(help="Folder to write diff.json and diff.md into. Created if missing."),
+    ] = None,
+    fail_on: Annotated[
+        FailOn,
+        typer.Option(
+            help="Exit with 1 if a new finding at this level or above isn't accepted. Findings "
+            "still open from before don't count here; 'scan' already reports them."
+        ),
+    ] = FailOn.NONE,
+) -> None:
+    """Compare two scans of one account: new, fixed, still open, or not checked now."""
+    try:
+        result = compare(read_report(old), read_report(new))
+    except DiffError as e:
+        _fail(str(e))
+
+    for label, scan_report in (("Older", result.old), ("Newer", result.new)):
+        when = scan_report.export.collected_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+        typer.echo(
+            f"{label}: account {scan_report.export.account_id}, collected {when}, "
+            f"auditor {_safe(scan_report.tool.version)}"
+        )
+    if result.version_note:
+        typer.echo(result.version_note)
+    typer.echo(", ".join(f"{len(result.of(c))} {c.value}" for c in Change))
+    for entry in result.entries:
+        f = entry.finding
+        was = f" (was {entry.was_level})" if entry.was_level else ""
+        tags = " [accepted]" if f.accepted and entry.change is not Change.FIXED else ""
+        head = f"  {entry.change.value:<16} {f.level.upper():<8} {f.rule}"
+        typer.echo(f"{head}  {_safe(f.detail)}{was}{tags}")
+        typer.echo(f"  {'':<16} {'':<8} {'':<7}  {_safe(f.resource)}")
+        if entry.why:
+            typer.echo(f"  {'':<16} {'':<8} {'':<7}  not counted as fixed: {_safe(entry.why)}")
+
+    if report is not None:
+        try:
+            written = write_diff(result, report)
+        except OSError as e:
+            _fail(f"couldn't write the diff to {report}: {e.strerror or e}")
+        for path in written:
+            typer.echo(f"Wrote {path}")
+
+    if fail_on is not FailOn.NONE:
+        threshold = Severity(fail_on.value).rank
+        failing = [
+            e
+            for e in result.of(Change.NEW)
+            if Severity(e.finding.level).rank <= threshold and e.finding.accepted is None
+        ]
+        if failing:
+            typer.echo(f"{len(failing)} new findings at {fail_on.value} or above, so exit code 1.")
+            raise typer.Exit(1)
