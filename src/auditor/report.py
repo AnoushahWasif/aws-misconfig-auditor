@@ -12,6 +12,7 @@ from auditor.explainer import Explanation, Run
 from auditor.findings import Check, Finding, Rule, ScanResult, Severity, Skipped
 from auditor.loader import Export, Gap
 from auditor.models import Manifest
+from auditor.risks import AcceptedRisk, Applied, Status
 
 # Bumped when a field is removed or changes meaning, so readers can refuse a shape they don't know.
 # 2: every finding has a stable "id" (rule, resource and key), for diffs and accepted risks.
@@ -34,6 +35,12 @@ class Report:
     # One per finding, in the same order, when the scan ran with --explain.
     explanations: list[Explanation] | None = None
     explainer: Run | None = None
+    # Set when the scan ran with --accepted-risks.
+    risks: Applied | None = None
+    risks_file: str | None = None
+
+    def accepted(self, finding: Finding) -> AcceptedRisk | None:
+        return self.risks.acceptance(finding) if self.risks else None
 
     def counts(self) -> dict[Severity, int]:
         found = Counter(finding.level for finding in self.findings)
@@ -47,6 +54,8 @@ def build(
     generated_at: datetime,
     explanations: list[Explanation] | None = None,
     explainer: Run | None = None,
+    risks: Applied | None = None,
+    risks_file: str | None = None,
 ) -> Report:
     if explanations is not None and len(explanations) != len(result.findings):
         raise ValueError("one explanation per finding")
@@ -59,10 +68,43 @@ def build(
         generated_at=generated_at,
         explanations=explanations,
         explainer=explainer,
+        risks=risks,
+        risks_file=risks_file,
     )
 
 
-def _finding(finding: Finding, explanation: Explanation | None) -> dict[str, Any]:
+def _acceptance(risk: AcceptedRisk | None) -> dict[str, str] | None:
+    if risk is None:
+        return None
+    return {"owner": risk.owner, "reason": risk.reason, "expires": risk.expires.isoformat()}
+
+
+def _risks(report: Report) -> dict[str, Any] | None:
+    if report.risks is None:
+        return None
+    return {
+        "file": report.risks_file,
+        "counts": {status.value: report.risks.count(status) for status in Status},
+        "entries": [
+            {
+                "id": outcome.risk.id,
+                "rule": outcome.risk.rule,
+                "resource": outcome.risk.resource,
+                "owner": outcome.risk.owner,
+                "reason": outcome.risk.reason,
+                "expires": outcome.risk.expires.isoformat(),
+                "status": outcome.status.value,
+                # The finding it applies to; for a stale entry, the one it probably meant.
+                "finding": outcome.finding_id,
+            }
+            for outcome in report.risks.outcomes
+        ],
+    }
+
+
+def _finding(
+    finding: Finding, explanation: Explanation | None, accepted: AcceptedRisk | None
+) -> dict[str, Any]:
     rule = finding.rule
     data = {
         "id": finding.id,
@@ -77,6 +119,7 @@ def _finding(finding: Finding, explanation: Explanation | None) -> dict[str, Any
         "why": rule.why,
         "fix": rule.fix,
         "cis": rule.cis,
+        "accepted": _acceptance(accepted),
     }
     if explanation is not None:
         data["explanation"] = asdict(explanation)
@@ -118,15 +161,21 @@ def to_json(report: Report) -> str:
             "findings": len(report.findings),
             "by_level": {severity.value: n for severity, n in report.counts().items()},
             "needs_review": sum(finding.needs_review for finding in report.findings),
+            "accepted": sum(report.accepted(finding) is not None for finding in report.findings),
             "rules": len(report.rules),
             "rules_not_checked": len(report.not_checked),
             "files_not_loaded": len(report.gaps),
         },
         "explainer": _explainer(report),
         "findings": [
-            _finding(finding, report.explanations[i] if report.explanations else None)
+            _finding(
+                finding,
+                report.explanations[i] if report.explanations else None,
+                report.accepted(finding),
+            )
             for i, finding in enumerate(report.findings)
         ],
+        "accepted_risks": _risks(report),
         "not_checked": [
             {"rule": skipped.rule.id, "reason": skipped.reason} for skipped in report.not_checked
         ],
