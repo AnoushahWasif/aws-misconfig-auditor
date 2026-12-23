@@ -111,6 +111,9 @@ The CIS numbers were checked against the AWS Security Hub control pages on the d
 6. **Python with boto3, Pydantic and Typer, tested with pytest and moto.**
    - Why: one language for the collector and the analyser, and moto fakes the AWS calls, so collector tests need no account.
    - Cost: moto's fakes aren't AWS, so the collector is proven against a real account only when one is available (her personal account, with approval).
+7. **Accepted risks are a reviewed file with an owner and an expiry, matched by finding id, and never hide a finding.**
+   - Why: a scan that fails on every known, agreed exception gets switched off. An expiry makes each acceptance come back for a fresh decision, and keeping the finding in every report, marked as accepted, means a reader sees what was accepted and by whom. Rule and resource are stored next to the id, because ids aren't promised across versions that change a rule's key. So an entry that stops matching is listed as stale, with the finding it probably meant, instead of quietly accepting or dropping anything. TOML because it allows comments and real dates, and Python reads it without a new dependency.
+   - Cost: the file lives with whoever runs the scan, and anyone who can edit it can silence the exit code until the expiry. Reviewing it like code (in the same repo, through pull requests) is the control. SARIF marks accepted results with an external suppression, and a viewer may hide those by default.
 
 ## Evaluation
 
