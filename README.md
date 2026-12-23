@@ -12,6 +12,7 @@ The [demo report](examples/demo/report/report.md) is what it writes for a made-u
 - `auditor collect`: read-only boto3 calls against one account, with an explicit profile and a check of the account id before any settings are read. It writes JSON files and a manifest with a sha256 for each.
 - `auditor scan`: works on the export alone, with no AWS access. It writes `report.md`, `report.json` and `report.sarif` (for GitHub code scanning), and `--fail-on` sets the exit code for CI. Every finding has an id that stays the same between scans while the problem does, such as `IAM-004-de2c7cc9e6d8`.
 - `--accepted-risks accepted-risks.toml`: findings someone has accepted, each with a reason, an owner and an expiry date. An accepted finding stays in every report, marked as accepted (a SARIF suppression), and doesn't fail the scan. On its expiry date it fails again. An entry whose id no longer matches any finding is listed as stale, never dropped.
+- `auditor diff old/ new/`: compares two scans of one account into new, fixed and still open. A finding that's gone is only called fixed if the newer scan could have seen it. If its rule was skipped or its region wasn't collected, it's "not checked now". `--report` writes `diff.json` and `diff.md`, and `--fail-on high` fails only on new findings that aren't accepted.
 - A small IAM policy engine: `*` and `?` wildcards, `NotAction`, `NotResource` and explicit `Deny`. Statements with a condition it can't evaluate are reported as "needs review", not dropped.
 - `--explain`: one finding at a time goes to local Ollama, and only that finding's evidence is sent. Every ARN, account id, key id and resource name in the answer must appear in the evidence, and an answer that calls the finding safe is refused. Otherwise the rule's own text is used.
 - Every report lists what wasn't checked: missing files, regions not collected, and the fact that SCPs and permission boundaries aren't evaluated.
@@ -57,7 +58,7 @@ uv run auditor scan exports/acme --report reports/acme --explain
 
 `collect` prints the account id and asks before reading any settings; `--expect-account 123456789012` replaces the question in scripts. The default profile is never used. `--explain` needs [Ollama](https://ollama.com) running with `qwen2.5-coder:7b` pulled. It refuses a non-local `--ollama-url` unless you pass `--allow-remote-llm`, since the evidence names real resources.
 
-`scan` exit codes: 0 when nothing is at or above `--fail-on` (default `low`), 1 when something is, 2 for bad arguments, an export that can't be read or a bad accepted-risks file. Accepted findings don't count toward `--fail-on` until they expire.
+`scan` exit codes: 0 when nothing is at or above `--fail-on` (default `low`), 1 when something is, 2 for bad arguments, an export that can't be read or a bad accepted-risks file. Accepted findings don't count toward `--fail-on` until they expire. `diff` uses the same codes, and its `--fail-on` defaults to `none`.
 
 An accepted-risks file looks like this (ids come from `report.json`):
 

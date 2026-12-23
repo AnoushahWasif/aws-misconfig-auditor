@@ -31,7 +31,7 @@ from pydantic import (
     field_validator,
 )
 
-from auditor.findings import Finding
+from auditor.findings import FINDING_ID, RULE_ID, Finding
 
 MAX_BYTES = 1_000_000
 MAX_ENTRIES = 1_000
@@ -47,8 +47,8 @@ class RiskFileError(ValueError):
 class AcceptedRisk(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    id: str = Field(pattern=r"^[A-Z]{2,5}-\d{3}-[0-9a-f]{12}$")
-    rule: str = Field(pattern=r"^[A-Z]{2,5}-\d{3}$")
+    id: str = Field(pattern=f"^{FINDING_ID}$")
+    rule: str = Field(pattern=f"^{RULE_ID}$")
     resource: Annotated[Text, Field(max_length=2048)]
     reason: Annotated[Text, Field(max_length=500)]
     owner: Annotated[Text, Field(max_length=200)]

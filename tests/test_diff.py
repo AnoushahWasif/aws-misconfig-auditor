@@ -38,6 +38,7 @@ def report(
 ) -> dict[str, Any]:
     return {
         "format": 2,
+        "tool": {"name": "aws-misconfig-auditor", "version": "0.1.0"},
         "generated_at": collected,
         "export": {
             "account_id": account,
@@ -151,7 +152,7 @@ def test_old_collected_after_new_is_refused(tmp_path: Path) -> None:
         (report(format=1), "format"),
         (report(finding("IAM-004-XYZ")), "findings.0.id"),
         (report(finding(A, level="severe")), "findings.0.level"),
-        ({"format": 2}, "generated_at"),
+        ({"format": 2}, "tool"),
         (report(finding(A), finding(A)), "more than once"),
     ],
 )
