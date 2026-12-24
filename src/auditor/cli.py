@@ -24,6 +24,7 @@ from auditor.findings import Finding, Severity, run_checks
 from auditor.loader import ExportError, load_export
 from auditor.ollama import DEFAULT_URL, Ollama, OllamaError
 from auditor.output import write
+from auditor.redact import Redactor, redact_report
 from auditor.report import SCOPE_NOTE, build
 from auditor.risks import Applied, RiskFileError, Status, apply
 from auditor.risks import load as load_risks
@@ -255,6 +256,13 @@ def scan(
     explain_timeout: Annotated[
         float, typer.Option(min=1, help="Seconds to wait for the model on one finding.")
     ] = 120,
+    redact: Annotated[
+        bool,
+        typer.Option(
+            help="Replace names, account ids, key ids, IP ranges and emails in the report files "
+            "with placeholders, for reports read outside the team. The terminal isn't redacted."
+        ),
+    ] = False,
     accepted_risks: Annotated[
         Path | None,
         typer.Option(
@@ -265,6 +273,8 @@ def scan(
     ] = None,
 ) -> None:
     """Check an export folder for risky settings."""
+    if redact and report is None:
+        _fail("--redact changes the report files, so it needs --report")
     client = None
     if explain:
         if report is None:
@@ -336,6 +346,9 @@ def scan(
             applied,
             accepted_risks.name if accepted_risks else None,
         )
+        if redact:
+            built = redact_report(built, Redactor.from_export(export))
+            typer.echo("Report files are redacted.")
         try:
             written = write(built, report)
         except OSError as e:
