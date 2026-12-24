@@ -13,6 +13,7 @@ The [demo report](examples/demo/report/report.md) is what it writes for a made-u
 - `auditor scan`: works on the export alone, with no AWS access. It writes `report.md`, `report.json` and `report.sarif` (for GitHub code scanning), and `--fail-on` sets the exit code for CI. Every finding has an id that stays the same between scans while the problem does, such as `IAM-004-de2c7cc9e6d8`.
 - `--accepted-risks accepted-risks.toml`: findings someone has accepted, each with a reason, an owner and an expiry date. An accepted finding stays in every report, marked as accepted (a SARIF suppression), and doesn't fail the scan. On its expiry date it fails again. An entry whose id no longer matches any finding is listed as stale, never dropped.
 - `auditor diff old/ new/`: compares two scans of one account into new, fixed and still open. A finding that's gone is only called fixed if the newer scan could have seen it. If its rule was skipped or its region wasn't collected, it's "not checked now". `--report` writes `diff.json` and `diff.md`, and `--fail-on high` fails only on new findings that aren't accepted.
+- `--redact`: the report files replace account ids, access key ids, emails, IP addresses and ranges (not `0.0.0.0/0` or `::/0`), and every user, group, role, policy, bucket, trail and security group name with placeholders like `redacted-user-1`, so a report can go to someone outside the account. Finding ids stay the same, so accepted risks still match. The terminal output isn't redacted.
 - A small IAM policy engine: `*` and `?` wildcards, `NotAction`, `NotResource` and explicit `Deny`. Statements with a condition it can't evaluate are reported as "needs review", not dropped.
 - `--explain`: one finding at a time goes to local Ollama, and only that finding's evidence is sent. Every ARN, account id, key id and resource name in the answer must appear in the evidence, and an answer that calls the finding safe is refused. Otherwise the rule's own text is used.
 - Every report lists what wasn't checked: missing files, regions not collected, and the fact that SCPs and permission boundaries aren't evaluated.
@@ -130,6 +131,7 @@ The report is left as the tool wrote it. That's what the explanations are: a rea
 - **The prompt-injection result is small**: one model, one wording, 8 prompts. "None followed" isn't "none will".
 - **An export can't prove where it came from.** The manifest hashes catch damage, not a forged export.
 - **Anyone who can edit the accepted-risks file can quiet the exit code** until each entry expires. Keep it in a repository and review changes to it like code.
+- **Redaction is pattern-based.** A name that is also an ordinary word, like a role called `admin`, gets replaced everywhere it appears in the text. An IPv6 address written without a prefix length isn't caught. A finding id is a short hash of the real resource, so someone who can guess a name can confirm it. Read a redacted report before sending it.
 - **The credential report can be up to 4 hours old** when it's collected, and an export is a snapshot that goes stale. The report shows the export's age.
 
 ## Project structure
