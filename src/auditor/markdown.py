@@ -132,6 +132,16 @@ def _risk_lines(report: Report) -> list[str]:
     return [*lines, ""]
 
 
+REDACTED_NOTE = (
+    "Redacted: names, account ids, key ids, IP ranges and emails from the export are replaced "
+    "with placeholders. Finding ids are those of the real findings."
+)
+
+
+def _redacted_lines(report: Report) -> list[str]:
+    return [f"> {text(REDACTED_NOTE)}", ""] if report.redacted else []
+
+
 def to_markdown(report: Report) -> str:
     manifest = report.manifest
     lines = [
@@ -146,6 +156,7 @@ def to_markdown(report: Report) -> str:
         "",
         f"> {text(SCOPE_NOTE)}",
         "",
+        *_redacted_lines(report),
         *_explainer_lines(report),
         "## Summary",
         "",

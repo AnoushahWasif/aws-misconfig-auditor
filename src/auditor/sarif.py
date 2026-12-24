@@ -154,6 +154,7 @@ def to_sarif(report: Report) -> str:
                     "regions": list(manifest.regions),
                     "collectedAt": manifest.collected_at.isoformat(),
                     "scopeNote": SCOPE_NOTE,
+                    "redacted": report.redacted,
                 },
             }
         ],

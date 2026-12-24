@@ -7,8 +7,13 @@ never itself redacted.
 
 import re
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 
-from auditor.loader import Export
+from auditor.explainer import Explanation
+from auditor.findings import Finding, Skipped
+from auditor.loader import Export, Gap
+from auditor.report import Report
+from auditor.risks import Applied, Outcome
 
 # Characters IAM allows in names. A name only matches when it isn't touching one of them, so a
 # user called "ci" doesn't change "circle", "ci-deploy" or "ci@corp.com". A "." or "," right
@@ -104,3 +109,59 @@ class Redactor:
 
     def __call__(self, text: str) -> str:
         return self._pattern.sub(self._replace, text)
+
+
+def _finding(f: Finding, r: Redactor) -> Finding:
+    return replace(
+        f,
+        resource=r(f.resource),
+        detail=r(f.detail),
+        evidence={r(k): r(v) for k, v in f.evidence.items()},
+        pinned_id=f.id,
+    )
+
+
+def _explanation(e: Explanation, r: Redactor) -> Explanation:
+    return replace(
+        e,
+        summary=r(e.summary),
+        impact=r(e.impact),
+        steps=[r(step) for step in e.steps],
+        fallback_reason=r(e.fallback_reason) if e.fallback_reason else e.fallback_reason,
+    )
+
+
+def _risks(applied: Applied, r: Redactor) -> Applied:
+    outcomes = []
+    for o in applied.outcomes:
+        risk = o.risk.model_copy(
+            update={
+                "resource": r(o.risk.resource),
+                "reason": r(o.risk.reason),
+                "owner": r(o.risk.owner),
+            }
+        )
+        outcomes.append(Outcome(risk, o.status, o.finding_id))
+    return Applied(outcomes)
+
+
+def redact_report(report: Report, r: Redactor) -> Report:
+    """A copy of the report with every value that came from the export redacted. Rule text is
+    fixed and is kept. Finding ids stay those of the real findings."""
+    manifest = report.manifest.model_copy(update={"account_id": r(report.manifest.account_id)})
+    explainer = report.explainer
+    if explainer is not None and explainer.problem:
+        explainer = replace(explainer, problem=r(explainer.problem))
+    return replace(
+        report,
+        manifest=manifest,
+        gaps=[Gap(g.file, r(g.reason)) for g in report.gaps],
+        findings=[_finding(f, r) for f in report.findings],
+        not_checked=[Skipped(s.rule, r(s.reason)) for s in report.not_checked],
+        explanations=[_explanation(e, r) for e in report.explanations]
+        if report.explanations is not None
+        else None,
+        explainer=explainer,
+        risks=_risks(report.risks, r) if report.risks is not None else None,
+        redacted=True,
+    )

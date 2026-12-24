@@ -38,6 +38,8 @@ class Report:
     # Set when the scan ran with --accepted-risks.
     risks: Applied | None = None
     risks_file: str | None = None
+    # True when names, account ids and addresses from the export were replaced (scan --redact).
+    redacted: bool = False
 
     def accepted(self, finding: Finding) -> AcceptedRisk | None:
         return self.risks.acceptance(finding) if self.risks else None
@@ -156,6 +158,7 @@ def to_json(report: Report) -> str:
             "collected_by": manifest.tool_version,
             "credential_report_generated_at": cred_report.isoformat() if cred_report else None,
         },
+        "redacted": report.redacted,
         "scope_note": SCOPE_NOTE,
         "summary": {
             "findings": len(report.findings),

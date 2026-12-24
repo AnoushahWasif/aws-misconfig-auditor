@@ -58,6 +58,9 @@ class Finding:
     # reports a resource at most once. Never put ages, counts or prose here: the id must not
     # change between runs while the problem stays the same.
     key: str = ""
+    # Set on a redacted copy, so it keeps the real finding's id: fingerprints and accepted risks
+    # still match after the resource text is replaced.
+    pinned_id: str | None = field(default=None, compare=False, repr=False)
 
     @property
     def level(self) -> Severity:
@@ -66,6 +69,8 @@ class Finding:
     @property
     def id(self) -> str:
         """Same problem, same id, on every run: what accepted risks and diffs match on."""
+        if self.pinned_id is not None:
+            return self.pinned_id
         digest = hashlib.sha256(f"{self.rule.id}\n{self.resource}\n{self.key}".encode())
         return f"{self.rule.id}-{digest.hexdigest()[:12]}"
 
