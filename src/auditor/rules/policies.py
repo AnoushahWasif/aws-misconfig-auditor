@@ -6,7 +6,7 @@ report, and the report says so.
 
 from collections.abc import Iterator
 
-from auditor.chains import Chains, Step
+from auditor.chains import ASSUME, Chains, Step
 from auditor.engine import Decision, Result, StatementRef, evaluate
 from auditor.findings import Check, Finding, NotChecked, Rule, Severity
 from auditor.loader import AUTHORIZATION_DETAILS, Export
@@ -150,24 +150,64 @@ def _own_paths(p: Principal) -> tuple[dict[str, str], bool]:
         refs = tuple(ref for r in results for ref in (*r.allowed_by, *r.uncertain))
         label = " + ".join(path) + ("" if path_sure else CONDITIONAL)
         found[label] = _refs(tuple(dict.fromkeys(refs)))
+    for action, target, what in _own_targets(p):
+        if action in found:
+            continue  # allowed on everything, so already listed
+        result = evaluate(p.policies, action, target)
+        if result.decision not in (Decision.ALLOWED, Decision.NEEDS_REVIEW):
+            continue
+        path_sure = result.decision is Decision.ALLOWED
+        if not path_sure and action + CONDITIONAL in found:
+            continue
+        sure = sure or path_sure
+        label = f"{action} on {what}" + ("" if path_sure else CONDITIONAL)
+        found[label] = _refs((*result.allowed_by, *result.uncertain))
     return found, sure
 
 
+def _own_targets(p: Principal) -> Iterator[tuple[str, str, str]]:
+    """(action, resource, what it is) for each change that gives the principal itself more."""
+    for action in ("iam:PutUserPolicy", "iam:AttachUserPolicy"):
+        if p.kind == "user":
+            yield action, p.arn, "itself"
+    for action in ("iam:PutRolePolicy", "iam:AttachRolePolicy"):
+        if p.kind == "role":
+            yield action, p.arn, "itself"
+    for group in p.groups:
+        for action in ("iam:PutGroupPolicy", "iam:AttachGroupPolicy"):
+            yield action, group, f"its own group {group.split(':group/', 1)[-1]}"
+    for policy in dict.fromkeys(p.managed):
+        if ":iam::aws:policy/" not in policy:  # nobody can change the ones AWS manages
+            yield (
+                "iam:CreatePolicyVersion",
+                policy,
+                f"its own policy {policy.split(':policy/', 1)[-1]}",
+            )
+
+
+def _listed(found: dict[str, str]) -> tuple[set[str], set[str]]:
+    """The actions already reported as allowed on everything: (for sure, for sure or not)."""
+    sure = {a for label in found if CONDITIONAL not in label for a in label.split(" + ")}
+    maybe = {a for label in found for a in label.removesuffix(CONDITIONAL).split(" + ")}
+    return sure, maybe
+
+
 def _chain_label(chain: list[Step], what: str) -> str:
-    names = ", then ".join(step.role.split(":role", 1)[1] for step in chain)
-    return f"sts:AssumeRole to {names} ({what})"
+    steps = []
+    for step in chain:
+        name = step.target.split(":", 5)[-1]  # user/sam or role/ops
+        steps.append(f"{step.action} {'to' if step.action == ASSUME else 'on'} {name}")
+    return f"{', then '.join(steps)} ({what})"
 
 
 def escalation(export: Export) -> Iterator[Finding]:
     everyone = _principals(export)
     admins = {p.arn: _is_admin(p).decision for p in everyone}
     own = {p.arn: _own_paths(p) for p in everyone if admins[p.arn] is not Decision.ALLOWED}
-    # What makes a role worth reaching, split by whether that needs checking.
+    # What makes a user or role worth becoming, split by whether that needs checking.
     certain: dict[str, str] = {}
     possible: dict[str, str] = {}
     for p in everyone:
-        if p.kind != "role":
-            continue
         paths, paths_sure = own.get(p.arn, ({}, False))
         if admins[p.arn] is Decision.ALLOWED:
             certain[p.arn] = "admin"
@@ -184,13 +224,16 @@ def escalation(export: Export) -> Iterator[Finding]:
         if admin_decision is Decision.ALLOWED:
             continue  # IAM-006 already says it can do anything.
         found, sure = own[p.arn]
+        # Someone with iam:CreateAccessKey on every user doesn't need each admin listed as well.
+        listed, maybe_listed = _listed(found)
         reached = chains.shortest(p.arn, certain, sure=True)
-        for role, chain in reached.items():
-            found[_chain_label(chain, certain[role])] = _refs(_all_refs(chain))
+        for target, chain in reached.items():
+            if chain[0].action not in listed:
+                found[_chain_label(chain, certain[target])] = _refs(_all_refs(chain))
         sure = sure or bool(reached)
-        for role, chain in chains.shortest(p.arn, goals, sure=False).items():
-            if role not in reached:
-                label = _chain_label(chain, goals[role]) + CONDITIONAL
+        for target, chain in chains.shortest(p.arn, goals, sure=False).items():
+            if target not in reached and chain[0].action not in maybe_listed:
+                label = _chain_label(chain, goals[target]) + CONDITIONAL
                 found[label] = _refs(_all_refs(chain))
         # A conditional admin already gets a needs-review IAM-006. Only a path that works without
         # that condition adds anything.

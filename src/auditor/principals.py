@@ -4,7 +4,8 @@ A user's policies include those of each group it's in. Anything that can't be re
 problem on that principal, so the rules can say what they couldn't check.
 """
 
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from auditor.models import AttachedPolicy, AuthorizationDetails, InlinePolicy, ManagedPolicy
@@ -13,6 +14,7 @@ from auditor.policy import Policy, PolicyError, parse_policy
 # Roles AWS creates for its own services. Their policies can't be changed, so findings on them
 # would be noise nobody can act on.
 SERVICE_LINKED_PATH = "/aws-service-role/"
+USERNAME = re.compile(r"\$\{aws:username\}", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -30,6 +32,9 @@ class Principal:
     arn: str
     policies: list[Policy] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
+    # ARNs of the groups it's in, and of the managed policies it gets directly or through them.
+    groups: list[str] = field(default_factory=list)
+    managed: list[str] = field(default_factory=list)
 
 
 def principals(details: AuthorizationDetails) -> list[Principal]:
@@ -45,8 +50,10 @@ def principals(details: AuthorizationDetails) -> list[Principal]:
             if group is None:
                 p.problems.append(Problem(f"group {name}", f"group {name} isn't in the export"))
             else:
+                p.groups.append(group.arn)
                 owner = f"group {group.group_name}"
                 _add(p, owner, group.group_policy_list, group.attached_managed_policies, managed)
+        p.policies[:] = [_with_username(policy, user.user_name) for policy in p.policies]
         result.append(p)
     for role in details.role_detail_list:
         if role.path.startswith(SERVICE_LINKED_PATH):
@@ -72,11 +79,26 @@ def _add(
         except PolicyError as e:
             p.problems.append(Problem(source, f"{source}: {e}"))
     for link in attached:
+        p.managed.append(link.policy_arn)
         policy = managed.get(link.policy_arn, owner)
         if isinstance(policy, str):
             p.problems.append(Problem(f"{owner}, managed policy {link.policy_arn}", policy))
         else:
             p.policies.append(policy)
+
+
+def _with_username(policy: Policy, name: str) -> Policy:
+    """The one policy variable an export can answer. Without it, the common policy that lets users
+    manage their own keys would look as if it might reach everyone's."""
+    if not policy.variables:
+        return policy
+    return replace(
+        policy,
+        statements=tuple(
+            replace(s, resources=tuple(USERNAME.sub(lambda _: name, r) for r in s.resources))
+            for s in policy.statements
+        ),
+    )
 
 
 class _Managed:
