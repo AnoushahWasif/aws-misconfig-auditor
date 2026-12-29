@@ -76,9 +76,14 @@ def evaluate(policies: Iterable[Policy], action: str, resource: str) -> Result:
     )
 
 
-def applies(statement: Statement, action: str, resource: str, *, variables: bool) -> Match:
+def covers(statement: Statement, action: str) -> bool:
+    """Is the statement about this action, whatever its resource and effect?"""
     listed = any(action_matches(pattern, action) for pattern in statement.actions)
-    if listed == statement.not_action:
+    return listed != statement.not_action
+
+
+def applies(statement: Statement, action: str, resource: str, *, variables: bool) -> Match:
+    if not covers(statement, action):
         return Match.NO
 
     match = _resource_match(statement, resource, variables=variables)
