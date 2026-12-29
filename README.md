@@ -20,7 +20,7 @@ The [demo report](examples/demo/report/report.md) is what it writes for a made-u
 
 ## Stack
 
-Python 3.12, boto3, Pydantic, Typer. Ollama with qwen2.5-coder:7b for the optional explanations. pytest (507 tests) with moto for the collector, ruff, mypy strict. CI also runs pip-audit, Semgrep and Gitleaks.
+Python 3.12, boto3, Pydantic, Typer. Ollama with qwen2.5-coder:7b for the optional explanations. pytest (over 650 tests) with moto for the collector, ruff, mypy strict. CI also runs pip-audit, Semgrep and Gitleaks.
 
 ## Architecture
 
