@@ -123,6 +123,12 @@ Recall 90% on sure findings (93% counting needs review); precision still 100%. T
 
 The chain's third case, `privesc-AssumeRole-start-user`, stays missed on purpose. In this export the user has no policies, and the first role trusts a different user (`terraform-runner`, the one who sets the lab up), so nothing in the export lets the start user in. The other two misses are fn2's resource-limited ARN.
 
+### After checking named targets (29 Dec 2026, tuned, not held out)
+
+[#81](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/81) made IAM-007 look at what a resource-limited permission can reach. On iam-vulnerable that catches both fn2 cases, whose policy lets them rewrite that same policy: 69 of 72 for sure (96%, or 99% counting needs review). The look-alike fp4 has the same shape but names a policy AWS manages, and stays quiet. The one miss left is the start user above.
+
+CloudGoat's numbers don't move. `manager` in iam_privesc_by_key_rotation can make keys for tagged users, but in that export the user it targets isn't an admin; the prize there is a secret. `web_manager` in s3_version_rollback_via_cfn needs `iam:PassRole` on one named role, which isn't checked yet.
+
 On CloudGoat there is one new extra: `chris` in lambda_privesc, who can assume `cg-lambdaManager-role`, which can raise its own permissions. The labels list the role but not the user. They weren't changed after seeing the result, so it counts as an extra (14 of 22 found, 15 extra, 8 missed).
 
 The policies in `iam_vulnerable/export` are derived from iam-vulnerable and keep its licence: [LICENSE-iam-vulnerable](iam_vulnerable/LICENSE-iam-vulnerable).
