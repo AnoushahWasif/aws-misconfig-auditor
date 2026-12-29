@@ -2,13 +2,13 @@
 
 12 scenarios from RhinoSecurityLabs/cloudgoat (BSD-3-Clause), turned into exports and labelled from the Terraform and the rule table without reading the rule code: 22 labelled findings.
 
-Overall: precision 50%, recall 64% (14 found, 14 extra, 8 missed).
+Overall: precision 48%, recall 64% (14 found, 15 extra, 8 missed).
 
 | Rule | Found | Extra | Missed | Precision | Recall |
 |---|---:|---:|---:|---:|---:|
 | CT-002 | 1 | 0 | 0 | 100% | 100% |
 | IAM-006 | 4 | 0 | 0 | 100% | 100% |
-| IAM-007 | 5 | 2 | 7 | 71% | 42% |
+| IAM-007 | 5 | 3 | 7 | 62% | 42% |
 | IAM-008 | 0 | 12 | 0 | 0% | n/a |
 | NET-001 | 1 | 0 | 0 | 100% | 100% |
 | NET-003 | 0 | 0 | 1 | n/a | 0% |
@@ -65,8 +65,9 @@ Not exercised by any scenario: CT-001, IAM-001, IAM-002, IAM-003, IAM-004, IAM-0
 
 ### lambda_privesc
 
-3 labelled, 2 found.
+3 labelled, 3 found.
 - Missed IAM-007 on `arn:aws:iam::444455556666:role/cg-debug-role-cgid0001` (label marked uncertain): Allows * on *, which includes every known escalation set (iam:CreatePolicyVersion, iam:AttachUserPolicy, iam:PassRole with lambda:CreateFunction, ...).
+- Extra IAM-007 on `arn:aws:iam::444455556666:user/chris-cgid0001`
 
 ### rce_web_app
 

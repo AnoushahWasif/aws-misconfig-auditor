@@ -6,6 +6,7 @@ report, and the report says so.
 
 from collections.abc import Iterator
 
+from auditor.chains import Chains, Step
 from auditor.engine import Decision, Result, StatementRef, evaluate
 from auditor.findings import Check, Finding, NotChecked, Rule, Severity
 from auditor.loader import AUTHORIZATION_DETAILS, Export
@@ -29,7 +30,8 @@ ESCALATION = Rule(
     why="These permissions let a principal give itself, or a role it controls, more access than "
     "it was meant to have. They are admin access one step removed.",
     fix="Remove the listed actions, or limit them to specific resources. iam:PassRole should name "
-    "the exact roles it may pass.",
+    "the exact roles it may pass. For a role it can assume, narrow that role's trust policy or "
+    "require MFA there.",
     needs=(AUTHORIZATION_DETAILS,),
 )
 
@@ -89,6 +91,7 @@ ESCALATION_PATHS: list[tuple[str, ...]] = [
 ]
 
 EVERYTHING = "*"
+CONDITIONAL = " (depends on a condition)"
 
 
 def _principals(export: Export) -> list[Principal]:
@@ -101,6 +104,10 @@ def _refs(refs: tuple[StatementRef, ...]) -> str:
     return "; ".join(
         f"{r.source}, statement {r.index}" + (f" ({r.sid})" if r.sid else "") for r in refs
     )
+
+
+def _all_refs(chain: list[Step]) -> tuple[StatementRef, ...]:
+    return tuple(dict.fromkeys(ref for step in chain for ref in step.refs))
 
 
 def _evidence(result: Result) -> dict[str, str]:
@@ -129,23 +136,62 @@ def admin(export: Export) -> Iterator[Finding]:
             )
 
 
+def _own_paths(p: Principal) -> tuple[dict[str, str], bool]:
+    """(evidence for each path its own policies allow, whether any needs nothing checked)."""
+    found: dict[str, str] = {}
+    sure = False
+    for path in ESCALATION_PATHS:
+        results = [evaluate(p.policies, action, EVERYTHING) for action in path]
+        decisions = {r.decision for r in results}
+        if not decisions <= {Decision.ALLOWED, Decision.NEEDS_REVIEW}:
+            continue
+        path_sure = decisions == {Decision.ALLOWED}
+        sure = sure or path_sure
+        refs = tuple(ref for r in results for ref in (*r.allowed_by, *r.uncertain))
+        label = " + ".join(path) + ("" if path_sure else CONDITIONAL)
+        found[label] = _refs(tuple(dict.fromkeys(refs)))
+    return found, sure
+
+
+def _chain_label(chain: list[Step], what: str) -> str:
+    names = ", then ".join(step.role.split(":role", 1)[1] for step in chain)
+    return f"sts:AssumeRole to {names} ({what})"
+
+
 def escalation(export: Export) -> Iterator[Finding]:
-    for p in _principals(export):
-        admin_decision = _is_admin(p).decision
+    everyone = _principals(export)
+    admins = {p.arn: _is_admin(p).decision for p in everyone}
+    own = {p.arn: _own_paths(p) for p in everyone if admins[p.arn] is not Decision.ALLOWED}
+    # What makes a role worth reaching, split by whether that needs checking.
+    certain: dict[str, str] = {}
+    possible: dict[str, str] = {}
+    for p in everyone:
+        if p.kind != "role":
+            continue
+        paths, paths_sure = own.get(p.arn, ({}, False))
+        if admins[p.arn] is Decision.ALLOWED:
+            certain[p.arn] = "admin"
+        elif paths_sure:
+            certain[p.arn] = "can raise its own permissions"
+        elif paths or admins[p.arn] is Decision.NEEDS_REVIEW:
+            possible[p.arn] = "may be admin or able to raise its own permissions"
+    goals = certain | possible
+    assert export.authorization_details is not None  # noqa: S101 - _principals checked it
+    chains = Chains(export.authorization_details, everyone, export.manifest.account_id)
+
+    for p in everyone:
+        admin_decision = admins[p.arn]
         if admin_decision is Decision.ALLOWED:
             continue  # IAM-006 already says it can do anything.
-        found: dict[str, str] = {}
-        sure = False
-        for path in ESCALATION_PATHS:
-            results = [evaluate(p.policies, action, EVERYTHING) for action in path]
-            decisions = {r.decision for r in results}
-            if not decisions <= {Decision.ALLOWED, Decision.NEEDS_REVIEW}:
-                continue
-            path_sure = decisions == {Decision.ALLOWED}
-            sure = sure or path_sure
-            refs = tuple(ref for r in results for ref in (*r.allowed_by, *r.uncertain))
-            label = " + ".join(path) + ("" if path_sure else " (depends on a condition)")
-            found[label] = _refs(tuple(dict.fromkeys(refs)))
+        found, sure = own[p.arn]
+        reached = chains.shortest(p.arn, certain, sure=True)
+        for role, chain in reached.items():
+            found[_chain_label(chain, certain[role])] = _refs(_all_refs(chain))
+        sure = sure or bool(reached)
+        for role, chain in chains.shortest(p.arn, goals, sure=False).items():
+            if role not in reached:
+                label = _chain_label(chain, goals[role]) + CONDITIONAL
+                found[label] = _refs(_all_refs(chain))
         # A conditional admin already gets a needs-review IAM-006. Only a path that works without
         # that condition adds anything.
         if found and (sure or admin_decision is not Decision.NEEDS_REVIEW):

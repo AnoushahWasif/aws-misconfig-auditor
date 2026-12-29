@@ -75,7 +75,7 @@ flowchart LR
 | IAM-004 | Active access key not rotated in 90 days | medium | 1.13 |
 | IAM-005 | Password or access key unused for 45 days (v5.0.0 moved this from 90) | medium | 1.11 |
 | IAM-006 | User or role allowed `*` on `*` | high | none (IAM.1 isn't mapped to v5.0.0) |
-| IAM-007 | A known privilege-escalation action set on `*` (for example `iam:PassRole` with `lambda:CreateFunction`, `iam:CreatePolicyVersion`, `iam:AttachRolePolicy`, `ssm:StartSession`); not reported for a principal IAM-006 already reports | high | none |
+| IAM-007 | A known privilege-escalation action set on `*` (for example `iam:PassRole` with `lambda:CreateFunction`, `iam:CreatePolicyVersion`, `iam:AttachRolePolicy`, `ssm:StartSession`), or a chain of `sts:AssumeRole` steps to a role that is an admin or has such a set; not reported for a principal IAM-006 already reports | high | none |
 | IAM-008 | A policy that couldn't be evaluated | low, needs review | none |
 | IAM-009 | Role trust open to anyone, to another account without a condition, or to a web-identity provider without a condition (GitHub without `:sub`) | critical to medium | none |
 | S3-001 | Account-level Block Public Access missing or partly off | high | 2.1.4 |
@@ -118,6 +118,10 @@ The CIS numbers were checked against the AWS Security Hub control pages on the d
 8. **A diff calls a finding fixed only if the newer scan could have seen it.**
    - Why: a finding can vanish because a file wasn't collected, a rule was skipped or a region was left out. Reporting that as fixed would tell a client a problem is gone when nobody looked. Those cases are "not checked now", with the reason.
    - Cost: a region is read from the resource ARN, and IAM and S3 ARNs have none, so those are judged by their rule alone. Ids aren't promised across versions that rename a rule or key, so when the two reports come from different versions the diff says so instead of guessing.
+
+9. **Role chains are part of IAM-007, and an MFA condition ends them.**
+   - Why: being able to switch into an admin role is the same problem as being able to become one, so it's the same finding with the chain as evidence. IAM-006 tells people to keep admin behind a role with MFA, so reporting that setup would contradict it.
+   - Cost: the tool only sees that a condition mentions MFA, not whether it really requires it. A badly written MFA condition hides a chain.
 
 ## Evaluation
 
