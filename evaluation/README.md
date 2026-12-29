@@ -117,4 +117,12 @@ Same conclusion as the CloudGoat set, from someone else's labels: what IAM-007 r
 
 Recall 90% on sure findings (93% counting needs review); precision still 100%. The 5 misses left are the AssumeRole chain (3) and fn2's resource-limited ARN (2). Both need the rule to look past "this action set on `*`", which is a bigger change than a list entry.
 
+### After following role chains (29 Dec 2026, tuned, not held out)
+
+[#78](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/78) made IAM-007 follow `sts:AssumeRole` from role to role. On iam-vulnerable, 67 of 72 are caught for sure (93%, or 96% counting needs review), and the look-alikes don't change. The two new ones are the starting and intermediate roles of the AssumeRole chain.
+
+The chain's third case, `privesc-AssumeRole-start-user`, stays missed on purpose. In this export the user has no policies, and the first role trusts a different user (`terraform-runner`, the one who sets the lab up), so nothing in the export lets the start user in. The other two misses are fn2's resource-limited ARN.
+
+On CloudGoat there is one new extra: `chris` in lambda_privesc, who can assume `cg-lambdaManager-role`, which can raise its own permissions. The labels list the role but not the user. They weren't changed after seeing the result, so it counts as an extra (14 of 22 found, 15 extra, 8 missed).
+
 The policies in `iam_vulnerable/export` are derived from iam-vulnerable and keep its licence: [LICENSE-iam-vulnerable](iam_vulnerable/LICENSE-iam-vulnerable).
