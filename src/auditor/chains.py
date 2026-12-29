@@ -1,4 +1,6 @@
-"""Which roles can a user or role switch into, directly or through other roles?
+"""Which users and roles can a user or role become, directly or through others?
+
+It can assume a role, make itself a key or password for a user, or rewrite a role's trust policy.
 
 Inside one account, a trust policy that names a user or role by ARN is enough on its own. One that
 names the account leaves the choice to the caller's own policies. An explicit Deny in either wins.
@@ -16,6 +18,11 @@ from auditor.policy import Effect, Policy, PolicyError, Statement, parse_policy
 from auditor.principals import SERVICE_LINKED_PATH, Principal
 
 ASSUME = "sts:AssumeRole"
+TAKEOVER = {
+    "user": ("iam:CreateAccessKey", "iam:CreateLoginProfile", "iam:UpdateLoginProfile"),
+    # Naming yourself in the trust policy is then enough to assume the role.
+    "role": ("iam:UpdateAssumeRolePolicy",),
+}
 # What a trust policy naming the caller does: the caller's own policies can then only take it away.
 GRANTED = parse_policy(
     {"Statement": {"Effect": "Allow", "Action": ASSUME, "Resource": "*"}}, "the trust policy"
@@ -25,7 +32,8 @@ MFA_KEYS = {"aws:multifactorauthpresent", "aws:multifactorauthage"}
 
 @dataclass(frozen=True)
 class Step:
-    role: str  # ARN of the role that is assumed
+    action: str
+    target: str  # ARN of the user or role it becomes
     sure: bool
     refs: tuple[StatementRef, ...]
 
@@ -74,29 +82,39 @@ class Chains:
             following = []
             for arn, path in frontier:
                 for step in self._from(arn):
-                    if step.role in seen or (sure and not step.sure):
+                    if step.target in seen or (sure and not step.sure):
                         continue
-                    seen.add(step.role)
+                    seen.add(step.target)
                     chain = [*path, step]
-                    if step.role in goals:
-                        found[step.role] = chain
+                    if step.target in goals:
+                        found[step.target] = chain
                     else:
-                        following.append((step.role, chain))
+                        following.append((step.target, chain))
             frontier = following
         return found
 
     def _from(self, arn: str) -> list[Step]:
         if arn not in self._steps:
-            self._steps[arn] = list(self._assumable(self._principals[arn]))
+            caller = self._principals[arn]
+            self._steps[arn] = [*self._assumable(caller), *self._takeovers(caller)]
         return self._steps[arn]
 
+    def _takeovers(self, caller: Principal) -> Iterator[Step]:
+        for kind, actions in TAKEOVER.items():
+            for action in actions:
+                asks = _about(caller.policies, action)
+                if not asks:
+                    continue
+                for target in self._principals.values():
+                    if target.kind != kind or target.arn == caller.arn:
+                        continue
+                    own = evaluate(asks, action, target.arn)
+                    if own.decision in (Decision.ALLOWED, Decision.NEEDS_REVIEW):
+                        refs = (*own.allowed_by, *own.uncertain)
+                        yield Step(action, target.arn, own.decision is Decision.ALLOWED, refs)
+
     def _assumable(self, caller: Principal) -> Iterator[Step]:
-        # Asked about every role, so the statements about other actions are dropped first.
-        asks = [
-            replace(policy, statements=about)
-            for policy in caller.policies
-            if (about := tuple(s for s in policy.statements if covers(s, ASSUME)))
-        ]
+        asks = _about(caller.policies, ASSUME)
         for role, trust in self._trusts.items():
             if role == caller.arn:
                 continue
@@ -133,6 +151,17 @@ class Chains:
                     r for r in (*own.allowed_by, *own.uncertain) if r.source != GRANTED.source
                 )
                 certain = own.decision is Decision.ALLOWED and not doubted
-                options += [Step(role, sure and certain, (*refs, ref)) for ref, sure in trusted]
+                options += [
+                    Step(ASSUME, role, sure and certain, (*refs, ref)) for ref, sure in trusted
+                ]
             if options:
                 yield max(options, key=lambda step: step.sure)
+
+
+def _about(policies: list[Policy], action: str) -> list[Policy]:
+    """Only the statements about one action: they're asked about every user or role in turn."""
+    return [
+        replace(policy, statements=about)
+        for policy in policies
+        if (about := tuple(s for s in policy.statements if covers(s, action)))
+    ]
