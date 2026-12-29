@@ -7,6 +7,7 @@ length.
 """
 
 from enum import Enum
+from functools import lru_cache
 
 
 class Match(Enum):
@@ -43,7 +44,9 @@ def resource_matches(pattern: str, resource: str, *, variables: bool) -> Match:
     return Match.UNCERTAIN if has_variable else Match.YES
 
 
-def _tokenize(pattern: str, *, variables: bool) -> tuple[list[_Token], bool]:
+# Every user and role is asked about the same few patterns, once per role when following chains.
+@lru_cache(maxsize=4096)
+def _tokenize(pattern: str, *, variables: bool) -> tuple[tuple[_Token, ...], bool]:
     tokens: list[_Token] = []
     has_variable = False
     i = 0
@@ -68,7 +71,7 @@ def _tokenize(pattern: str, *, variables: bool) -> tuple[list[_Token], bool]:
         else:
             tokens.append(char)
         i += 1
-    return tokens, has_variable
+    return tuple(tokens), has_variable
 
 
 def _append_any(tokens: list[_Token]) -> None:
@@ -76,7 +79,7 @@ def _append_any(tokens: list[_Token]) -> None:
         tokens.append(_Wild.ANY)
 
 
-def _glob(tokens: list[_Token], value: str) -> bool:
+def _glob(tokens: tuple[_Token, ...], value: str) -> bool:
     t = v = 0
     # Where the last * was and how much of the value it has taken so far. On a mismatch the *
     # takes one more character and matching restarts after it. Earlier stars never need to
