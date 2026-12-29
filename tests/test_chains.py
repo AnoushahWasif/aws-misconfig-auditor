@@ -288,6 +288,16 @@ def test_rewriting_who_an_admin_role_trusts(tmp_path: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize(("extra", "found"), [({}, None), ({"Condition": OFFICE}, True)])
+def test_rewriting_trust_is_no_use_when_assuming_is_denied(
+    tmp_path: Path, extra: dict[str, Any], found: bool | None
+) -> None:
+    rewrite = allow("iam:UpdateAssumeRolePolicy", role("boss"))
+    users = [user_entry("sam", [inline("p", doc(rewrite, deny_assume(**extra)))])]
+    result = escalations(tmp_path, users, [role_entry("boss", ADMIN)]).get("sam")
+    assert (result.needs_review if result else None) is found
+
+
 def test_different_steps_make_one_chain(tmp_path: Path) -> None:
     users = [user_entry("sam", can("iam:CreateAccessKey", user("lee"))), user_entry("lee")]
     roles = [a_role("boss", trusts(user("lee")), policies=ADMIN)]

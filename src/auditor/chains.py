@@ -100,6 +100,7 @@ class Chains:
         return self._steps[arn]
 
     def _takeovers(self, caller: Principal) -> Iterator[Step]:
+        enters = _about(caller.policies, ASSUME)
         for kind, actions in TAKEOVER.items():
             for action in actions:
                 asks = _about(caller.policies, action)
@@ -109,9 +110,12 @@ class Chains:
                     if target.kind != kind or target.arn == caller.arn:
                         continue
                     own = evaluate(asks, action, target.arn)
-                    if own.decision in (Decision.ALLOWED, Decision.NEEDS_REVIEW):
+                    decisions = {own.decision}
+                    if kind == "role":  # a Deny on assuming it still stops the caller
+                        decisions.add(evaluate([*enters, GRANTED], ASSUME, target.arn).decision)
+                    if decisions <= {Decision.ALLOWED, Decision.NEEDS_REVIEW}:
                         refs = (*own.allowed_by, *own.uncertain)
-                        yield Step(action, target.arn, own.decision is Decision.ALLOWED, refs)
+                        yield Step(action, target.arn, decisions == {Decision.ALLOWED}, refs)
 
     def _assumable(self, caller: Principal) -> Iterator[Step]:
         asks = _about(caller.policies, ASSUME)
