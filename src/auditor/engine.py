@@ -11,7 +11,7 @@ statement that doesn't list "*". That over-reports "allows everything" for somet
 NotAction iam:*, which is close enough to admin to be worth a finding.
 """
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from enum import Enum
 
@@ -74,6 +74,51 @@ def evaluate(policies: Iterable[Policy], action: str, resource: str) -> Result:
         denied_by=tuple(denied),
         uncertain=tuple(maybe_allowed + maybe_denied),
     )
+
+
+def evaluate_somewhere(
+    policies: Iterable[Policy], actions: Collection[str], anything: str
+) -> list[Result]:
+    """One result per action, on the resource where the policies allow the most of them together.
+
+    ``anything`` is the widest resource the actions work on, such as
+    "arn:aws:lambda:*:111122223333:function:*", or "*" for actions that take no other. The other
+    resources tried are the parts of it the policies name: a pattern asked about as plain text is
+    covered by itself and by anything wider."""
+    policies = list(policies)
+    tried = [anything]
+    if anything != "*":
+        tried += [
+            part
+            for policy in policies
+            for s in policy.statements
+            if s.effect is Effect.ALLOW
+            and not s.not_resource
+            and any(covers(s, a) for a in actions)
+            for resource in s.resources
+            if (part := _within(resource, anything))
+        ]
+    rank = [Decision.NOT_ALLOWED, Decision.DENIED, Decision.NEEDS_REVIEW, Decision.ALLOWED]
+    options = ([evaluate(policies, a, resource) for a in actions] for resource in tried)
+    return max(options, key=lambda results: min(rank.index(r.decision) for r in results))
+
+
+def _within(pattern: str, anything: str) -> str | None:
+    """The part of ``anything`` a pattern names. None for "arn:aws:s3:::x/*" and functions."""
+    parts, widest = pattern.split(":", 5), anything.split(":", 5)
+    if len(parts) < 6:
+        return None
+    for i in (1, 2, 4):  # partition, service, account
+        if not action_matches(parts[i], widest[i]):
+            return None
+        parts[i] = widest[i]
+    kind = widest[5].removesuffix("*")
+    start = parts[5].split("*", 1)[0].split("?", 1)[0]
+    if not start.startswith(kind):
+        if not kind.startswith(start):
+            return None
+        parts[5] = widest[5]
+    return ":".join(parts)
 
 
 def covers(statement: Statement, action: str) -> bool:

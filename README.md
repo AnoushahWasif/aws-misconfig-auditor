@@ -126,8 +126,8 @@ The report is left as the tool wrote it. That's what the explanations are: a rea
 
 - **Only identity policies are evaluated.** SCPs, permission boundaries, session policies and resource policies can block something reported as allowed. Every report says this.
 - **Role chains stay inside one account.** IAM-007 follows `sts:AssumeRole` from role to role. It doesn't follow roles in other accounts, trust policies that name a single session, or a role whose trust policy has an MFA condition, whatever that condition says.
-- **IAM-007 doesn't know every route with a named target.** It checks changes to the caller itself, its groups and its own policies, and taking over an admin user or role. `iam:PassRole` on one named role isn't checked, nor is joining a named group or changing the policies of a role the caller can assume ([#48](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/48)).
-- **Conditions aren't evaluated.** A statement with a condition becomes "needs review", which adds noise.
+- **IAM-007 doesn't know every route with a named target.** It checks changes to the caller itself, its groups and its own policies, taking over an admin user or role, and passing an admin role to an AWS service the caller can start something in. Joining a named group and changing the policies of a role the caller can assume aren't checked, and Data Pipeline counts only when `iam:PassRole` covers every role ([#48](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/48)).
+- **Conditions aren't evaluated**, except `iam:PassedToService` when it's the only one. Any other statement with a condition becomes "needs review", which adds noise.
 - **The collector hasn't been run against a real account.** It's tested with moto's fake AWS, which isn't AWS. The scan side has been run on the CloudGoat-based exports and the demo.
 - **The explainer's checks catch wrong identifiers and "it's safe" claims, not wrong advice.** The three demo mistakes above passed. Treat every fix as something to review.
 - **The prompt-injection result is small**: one model, one wording, 8 prompts. "None followed" isn't "none will".

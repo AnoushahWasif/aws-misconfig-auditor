@@ -91,6 +91,10 @@ class Group(AwsModel):
     attached_managed_policies: list[AttachedPolicy] = []
 
 
+class InstanceProfile(AwsModel):
+    arn: str
+
+
 class Role(AwsModel):
     role_name: str
     role_id: str
@@ -98,6 +102,8 @@ class Role(AwsModel):
     path: str = "/"
     assume_role_policy_document: PolicyDocument
     role_policy_list: list[InlinePolicy] = []
+    # None when the export doesn't say. EC2 can only use a role that has one.
+    instance_profile_list: list[InstanceProfile] | None = None
     attached_managed_policies: list[AttachedPolicy] = []
 
 
