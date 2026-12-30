@@ -11,7 +11,7 @@ statement that doesn't list "*". That over-reports "allows everything" for somet
 NotAction iam:*, which is close enough to admin to be worth a finding.
 """
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from enum import Enum
 
@@ -74,6 +74,42 @@ def evaluate(policies: Iterable[Policy], action: str, resource: str) -> Result:
         denied_by=tuple(denied),
         uncertain=tuple(maybe_allowed + maybe_denied),
     )
+
+
+def evaluate_somewhere(
+    policies: Iterable[Policy], actions: Collection[str], kind: str | None
+) -> list[Result]:
+    """One result per action, on the resource where the policies allow the most of them together.
+
+    ``kind`` is how the resource part of the ARN starts, such as "function:", or None for actions
+    that only work on "*". The resources tried are the ones the policies themselves name: a
+    pattern asked about as plain text is covered by itself and by anything wider."""
+    policies = list(policies)
+    tried = ["*"]
+    if kind is not None:
+        service = next(iter(actions)).split(":", 1)[0]
+        tried += [
+            resource
+            for policy in policies
+            for s in policy.statements
+            if s.effect is Effect.ALLOW
+            and not s.not_resource
+            and any(covers(s, a) for a in actions)
+            for resource in s.resources
+            if _could_be(resource, service, kind)
+        ]
+    rank = [Decision.NOT_ALLOWED, Decision.DENIED, Decision.NEEDS_REVIEW, Decision.ALLOWED]
+    options = ([evaluate(policies, a, resource) for a in actions] for resource in tried)
+    return max(options, key=lambda results: min(rank.index(r.decision) for r in results))
+
+
+def _could_be(pattern: str, service: str, kind: str) -> bool:
+    """Could the pattern name something of this kind? "arn:aws:s3:::x/*" can't be a function."""
+    parts = pattern.split(":", 5)
+    if len(parts) < 6:
+        return False
+    start = parts[5].split("*", 1)[0].split("?", 1)[0]
+    return parts[2] in (service, "*") and (start.startswith(kind) or kind.startswith(start))
 
 
 def covers(statement: Statement, action: str) -> bool:
