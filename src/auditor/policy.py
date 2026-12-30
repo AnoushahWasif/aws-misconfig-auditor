@@ -45,6 +45,9 @@ class Statement:
     has_condition: bool
     # Condition keys in lower case (IAM ignores their case), such as "aws:sourceaccount".
     condition_keys: tuple[str, ...] = ()
+    # The services iam:PassedToService names, when that is the whole condition. It's how AWS says to
+    # limit iam:PassRole, and knowing the service is enough to answer it.
+    passed_to: tuple[str, ...] = ()
     # (type, value) pairs such as ("AWS", "123456789012") or ("Service", "ec2.amazonaws.com").
     # A bare "Principal": "*" is ("*", "*"). Empty for identity policies.
     principals: tuple[tuple[str, str], ...] = ()
@@ -134,9 +137,23 @@ def _parse_statement(item: object, index: int) -> Statement:
         not_resource=not_resource,
         has_condition=bool(condition),
         condition_keys=tuple(condition_keys),
+        passed_to=_passed_to(condition or {}),
         principals=principals,
         not_principal=not_principal,
     )
+
+
+def _passed_to(condition: dict[str, dict[str, object]]) -> tuple[str, ...]:
+    if len(condition) != 1:
+        return ()
+    [(operator, block)] = condition.items()
+    if operator not in ("StringEquals", "StringLike") or len(block) != 1:
+        return ()
+    [(key, value)] = block.items()
+    values = value if isinstance(value, list) else [value]
+    names = tuple(v for v in values if isinstance(v, str) and not set(v) & set("*?$"))
+    # A wildcard or anything odd leaves it an ordinary condition, which needs review.
+    return names if key.lower() == "iam:passedtoservice" and len(names) == len(values) else ()
 
 
 def _principals(value: object, where: str) -> tuple[tuple[str, str], ...]:
