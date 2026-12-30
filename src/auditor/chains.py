@@ -185,7 +185,7 @@ class Chains:
         if not grants:
             return
         for path, service in self._passing:
-            starts = _starts(caller.policies, path[1:])
+            starts = _starts(caller, path[1:])
             if not {r.decision for r in starts} <= {Decision.ALLOWED, Decision.NEEDS_REVIEW}:
                 continue
             asks = passing(grants, service)
@@ -253,13 +253,15 @@ class Chains:
                 yield max(options, key=lambda step: step.sure)
 
 
-def _starts(policies: list[Policy], actions: tuple[str, ...]) -> list[Result]:
-    kinds = dict.fromkeys(STARTS[action] for action in actions)
-    return [
-        result
-        for kind in kinds
-        for result in evaluate_somewhere(policies, [a for a in actions if STARTS[a] == kind], kind)
-    ]
+def _starts(caller: Principal, actions: tuple[str, ...]) -> list[Result]:
+    _, partition, _, _, account, _ = caller.arn.split(":", 5)
+    service = actions[0].split(":", 1)[0]
+    results = []
+    for kind in dict.fromkeys(STARTS[action] for action in actions):
+        anything = f"arn:{partition}:{service}:*:{account}:{kind}*" if kind else "*"
+        same = [action for action in actions if STARTS[action] == kind]
+        results += evaluate_somewhere(caller.policies, same, anything)
+    return results
 
 
 def _services(

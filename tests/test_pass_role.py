@@ -124,7 +124,7 @@ def test_a_harmless_role_may_be_passed(tmp_path: Path) -> None:
     [
         (function("dev-*"), True),
         (function("*"), True),
-        ("arn:aws:lambda:*", False),  # not a whole ARN
+        ("arn:aws:lambda:*", True),  # AWS fills in the rest
         (f"arn:aws:lambda:*:{ACCOUNT}:*", True),
         (f"arn:aws:*:*:{ACCOUNT}:*", True),
         (f"arn:aws:lambda:us-east-1:{ACCOUNT}:layer:*", False),
@@ -136,6 +136,25 @@ def test_starting_something_limited_to_some_resources(
     tmp_path: Path, resource: Any, works: bool
 ) -> None:
     users = may(PASS_BOSS, allow("*", resource))
+    found = escalations(tmp_path, users, [boss(trusts(LAMBDA))])
+    assert list(found) == (["sam"] if works else [])
+
+
+@pytest.mark.parametrize(
+    ("allowed", "denied", "works"),
+    [
+        ("*", "arn:aws:lambda:*:*:function:*", False),
+        ("*", f"arn:aws:lambda:*:{ACCOUNT}:*", False),
+        (f"arn:aws:lambda:*:{ACCOUNT}:*", "arn:aws:lambda:*:*:function:*", False),
+        ("*", function("prod-*"), True),
+        ("*", function("*"), True),  # other regions are left
+        ("arn:aws:lambda:*:999988887777:function:*", "arn:aws:s3:::x", False),
+    ],
+)
+def test_a_deny_on_what_you_would_start(
+    tmp_path: Path, allowed: str, denied: str, works: bool
+) -> None:
+    users = may(PASS_BOSS, allow(RUN_LAMBDA, allowed), deny(RUN_LAMBDA, denied))
     found = escalations(tmp_path, users, [boss(trusts(LAMBDA))])
     assert list(found) == (["sam"] if works else [])
 
