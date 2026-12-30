@@ -6,7 +6,7 @@ report, and the report says so.
 
 from collections.abc import Iterator
 
-from auditor.chains import ASSUME, Chains, Step
+from auditor.chains import ASSUME, PASSROLE, Chains, Step, passed_to, passing
 from auditor.engine import Decision, Result, StatementRef, evaluate
 from auditor.findings import Check, Finding, NotChecked, Rule, Severity
 from auditor.loader import AUTHORIZATION_DETAILS, Export
@@ -142,6 +142,8 @@ def _own_paths(p: Principal) -> tuple[dict[str, str], bool]:
     sure = False
     for path in ESCALATION_PATHS:
         results = [evaluate(p.policies, action, EVERYTHING) for action in path]
+        if service := passed_to(path):
+            results[0] = evaluate(passing(p.policies, service), PASSROLE, EVERYTHING)
         decisions = {r.decision for r in results}
         if not decisions <= {Decision.ALLOWED, Decision.NEEDS_REVIEW}:
             continue
@@ -186,17 +188,24 @@ def _own_targets(p: Principal) -> Iterator[tuple[str, str, str]]:
 
 
 def _listed(found: dict[str, str]) -> tuple[set[str], set[str]]:
-    """The actions already reported as allowed on everything: (for sure, for sure or not)."""
-    sure = {a for label in found if CONDITIONAL not in label for a in label.split(" + ")}
-    maybe = {a for label in found for a in label.removesuffix(CONDITIONAL).split(" + ")}
-    return sure, maybe
+    """The actions, and sets of them, already reported as allowed on everything: (for sure, for
+    sure or not)."""
+    sure = {label for label in found if CONDITIONAL not in label}
+    maybe = {label.removesuffix(CONDITIONAL) for label in found}
+    return (
+        sure | {a for label in sure for a in label.split(" + ")},
+        maybe | {a for label in maybe for a in label.split(" + ")},
+    )
 
 
 def _chain_label(chain: list[Step], what: str) -> str:
     steps = []
     for step in chain:
         name = step.target.split(":", 5)[-1]  # user/sam or role/ops
-        steps.append(f"{step.action} {'to' if step.action == ASSUME else 'on'} {name}")
+        link = (
+            "to" if step.action == ASSUME else "with" if step.action.startswith(PASSROLE) else "on"
+        )
+        steps.append(f"{step.action} {link} {name}")
     return f"{', then '.join(steps)} ({what})"
 
 
@@ -217,7 +226,13 @@ def escalation(export: Export) -> Iterator[Finding]:
             possible[p.arn] = "may be admin or able to raise its own permissions"
     goals = certain | possible
     assert export.authorization_details is not None  # noqa: S101 - _principals checked it
-    chains = Chains(export.authorization_details, everyone, export.manifest.account_id)
+    chains = Chains(
+        export.authorization_details,
+        everyone,
+        export.manifest.account_id,
+        paths=ESCALATION_PATHS,
+        admins={arn for arn, decision in admins.items() if decision is Decision.ALLOWED},
+    )
 
     for p in everyone:
         admin_decision = admins[p.arn]
