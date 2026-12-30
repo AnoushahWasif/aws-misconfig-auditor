@@ -127,7 +127,11 @@ The chain's third case, `privesc-AssumeRole-start-user`, stays missed on purpose
 
 [#81](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/81) made IAM-007 look at what a resource-limited permission can reach. On iam-vulnerable that catches both fn2 cases, whose policy lets them rewrite that same policy: 69 of 72 for sure (96%, or 99% counting needs review). The look-alike fp4 has the same shape but names a policy AWS manages, and stays quiet. The one miss left is the start user above.
 
-CloudGoat's numbers don't move. `manager` in iam_privesc_by_key_rotation can make keys for tagged users, but in that export the user it targets isn't an admin; the prize there is a secret. `web_manager` in s3_version_rollback_via_cfn needs `iam:PassRole` on one named role, which isn't checked yet.
+CloudGoat's numbers don't move. `manager` in iam_privesc_by_key_rotation can make keys for tagged users, but in that export the user it targets isn't an admin; the prize there is a secret. `web_manager` in s3_version_rollback_via_cfn needs `iam:PassRole` on one named role, which wasn't checked yet.
+
+### After checking roles passed to a service (30 Dec 2026, tuned, not held out)
+
+[#83](https://github.com/AnoushahWasif/aws-misconfig-auditor/issues/83) made IAM-007 follow `iam:PassRole` on a named role. Neither set's numbers move: iam-vulnerable only passes roles on `*`, and `web_manager` is still missed. It can pass `CloudFormationRole`, but that role isn't an admin and has no complete escalation path of its own: it can create a Lambda function and not run one. The scenario works because `web_manager` can run it, and IAM-007 doesn't combine two principals' permissions. So this check rests on its own tests, not on either set.
 
 On CloudGoat there is one new extra: `chris` in lambda_privesc, who can assume `cg-lambdaManager-role`, which can raise its own permissions. The labels list the role but not the user. They weren't changed after seeing the result, so it counts as an extra (14 of 22 found, 15 extra, 8 missed).
 
